@@ -66,6 +66,9 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(powers, this);
         getServer().getScheduler().runTaskTimer(this, powers::tick, 20L, 2L);
+        Rifle rifle = new Rifle(this);
+        getServer().getPluginManager().registerEvents(rifle, this);
+        getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
     }
 
     ItemStack create(Legend legend) {
@@ -258,6 +261,14 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
             for (Legend legend : Legend.values()) {
                 String owner = data.getString(legend.id() + ".name", "ещё не создан");
                 sender.sendMessage(Component.text(legend.title + " (" + legend.id() + "): " + owner));
+            }
+            return true;
+        }
+        if (args.length == 1 && args[0].equalsIgnoreCase("admin") && sender instanceof Player player) {
+            if (!player.hasPermission("legends.admin")) {
+                player.sendMessage(Component.text("Недостаточно прав"));
+            } else {
+                menus.openAdmin(player);
             }
             return true;
         }

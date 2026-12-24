@@ -6,7 +6,7 @@ softdepend: [Lives]
 commands:
   leg:
     description: Легендарные предметы
-    usage: "/leg craft, /leg list или /leg reset <id>"
+    usage: "/leg craft, /leg list, /leg admin или /leg reset <id>"
 permissions:
   legends.admin:
     default: op

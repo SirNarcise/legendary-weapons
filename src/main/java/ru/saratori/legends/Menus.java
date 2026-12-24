@@ -18,6 +18,7 @@ class Menus implements Listener {
     private static class Menu implements InventoryHolder {
         final boolean list;
         Inventory inventory;
+        boolean admin;
 
         Menu(boolean list) {
             this.list = list;
@@ -46,6 +47,16 @@ class Menus implements Listener {
         player.openInventory(menu.inventory);
     }
 
+    void openAdmin(Player player) {
+        Menu menu = new Menu(false);
+        menu.admin = true;
+        menu.inventory = Bukkit.createInventory(menu, 27, Component.text("Выдача легендарных предметов"));
+        for (Legend legend : Legend.values()) {
+            menu.inventory.setItem(legend.ordinal(), plugin.create(legend));
+        }
+        player.openInventory(menu.inventory);
+    }
+
     private void openRecipe(Player player, Legend legend) {
         Menu menu = new Menu(false);
         menu.inventory = Bukkit.createInventory(menu, 45, Component.text(legend.title));
@@ -68,6 +79,14 @@ class Menus implements Listener {
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
         int slot = event.getRawSlot();
+        if (menu.admin) {
+            // Выдача копии: data.yml не меняется, лимит крафта не тратится
+            if (slot >= 0 && slot < Legend.values().length && player.hasPermission("legends.admin")) {
+                player.getInventory().addItem(plugin.create(Legend.values()[slot]))
+                        .values().forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+            }
+            return;
+        }
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (menu.list && slot >= 0 && slot < Legend.values().length) {
                 openRecipe(player, Legend.values()[slot]);

@@ -43,7 +43,7 @@ class Effects implements Listener {
         if (!(event.getDamager() instanceof Player player)) return;
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         Legend legend = plugin.legendOf(player.getInventory().getItemInMainHand());
-        if (legend == null) return;
+        if (legend == null || legend == Legend.RIFLE) return;
 
         slash(player, color(legend));
         World world = player.getWorld();
@@ -200,10 +200,6 @@ class Effects implements Listener {
                         .add(Math.cos(angle) * 0.8, t * 0.11, Math.sin(angle) * 0.8), 3, red);
             }
         });
-    }
-
-    void reloaded(LivingEntity shooter) {
-        shooter.getWorld().playSound(shooter.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.8f, 1.7f);
     }
 
     void jump(Player player) {

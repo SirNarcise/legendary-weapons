@@ -6,7 +6,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
-import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -16,7 +15,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import io.papermc.paper.event.entity.EntityLoadCrossbowEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
@@ -40,7 +38,6 @@ class Powers implements Listener {
 
     private final LegendsPlugin plugin;
     private final Effects effects;
-    private final NamespacedKey originKey;
     private final NamespacedKey killsKey;
     private final Map<String, Long> cooldowns = new HashMap<>();
     private final Map<UUID, Long> vampires = new HashMap<>();
@@ -54,7 +51,6 @@ class Powers implements Listener {
     Powers(LegendsPlugin plugin, Effects effects) {
         this.plugin = plugin;
         this.effects = effects;
-        originKey = new NamespacedKey(plugin, "origin");
         killsKey = new NamespacedKey(plugin, "kills");
     }
 
@@ -175,10 +171,6 @@ class Powers implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof AbstractArrow arrow) {
-            rifleHit(event, arrow);
-            return;
-        }
         if (!(event.getDamager() instanceof Player player)) return;
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getEntity() instanceof LivingEntity target)) return;
@@ -213,21 +205,6 @@ class Powers implements Listener {
         }
     }
 
-    private void rifleHit(EntityDamageByEntityEvent event, AbstractArrow arrow) {
-        double[] origin = arrow.getPersistentDataContainer().has(originKey)
-                ? parse(arrow.getPersistentDataContainer().get(originKey, PersistentDataType.STRING))
-                : null;
-        if (origin == null) return;
-        Vector start = new Vector(origin[0], origin[1], origin[2]);
-        double distance = event.getEntity().getLocation().toVector().distance(start);
-        event.setDamage(Math.min(30, 6 + distance * 0.2));
-    }
-
-    private double[] parse(String text) {
-        String[] parts = text.split(";");
-        return new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2])};
-    }
-
     // Вампиризм считается от итогового урона
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVampire(EntityDamageByEntityEvent event) {
@@ -239,24 +216,11 @@ class Powers implements Listener {
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onLoad(EntityLoadCrossbowEvent event) {
-        if (plugin.legendOf(event.getCrossbow()) == Legend.RIFLE) {
-            effects.reloaded(event.getEntity());
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
     public void onShoot(EntityShootBowEvent event) {
         if (event.getEntity() instanceof Player player && active(stunned, player.getUniqueId())) {
             event.setCancelled(true);
             return;
         }
-        if (plugin.legendOf(event.getBow()) != Legend.RIFLE) return;
-        if (!(event.getProjectile() instanceof AbstractArrow arrow)) return;
-        Vector from = event.getEntity().getLocation().toVector();
-        arrow.getPersistentDataContainer().set(originKey, PersistentDataType.STRING,
-                from.getX() + ";" + from.getY() + ";" + from.getZ());
-        arrow.setVelocity(arrow.getVelocity().multiply(1.8));
     }
 
     @EventHandler(ignoreCancelled = true)
