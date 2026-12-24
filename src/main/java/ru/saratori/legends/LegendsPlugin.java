@@ -25,6 +25,7 @@ import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.meta.components.EquippableComponent;
+import org.bukkit.inventory.meta.components.UseCooldownComponent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.ShapedRecipe;
@@ -69,6 +70,8 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         Rifle rifle = new Rifle(this);
         getServer().getPluginManager().registerEvents(rifle, this);
         getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
+        Hud hud = new Hud(this, powers, rifle);
+        getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 5L);
     }
 
     ItemStack create(Legend legend) {
@@ -82,7 +85,14 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     private void style(ItemMeta meta, Legend legend) {
         meta.displayName(Component.text(legend.title, NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
-        meta.lore(List.of(Component.text(legend.description, NamedTextColor.GRAY)));
+        meta.lore(legend.card().stream()
+                .map(line -> (Component) Component.text(line, NamedTextColor.GRAY)
+                        .decoration(TextDecoration.ITALIC, false))
+                .toList());
+        UseCooldownComponent cooldown = meta.getUseCooldown();
+        cooldown.setCooldownSeconds(0.05f);
+        cooldown.setCooldownGroup(new NamespacedKey(this, legend.id()));
+        meta.setUseCooldown(cooldown);
         meta.setUnbreakable(true);
         meta.setEnchantmentGlintOverride(false);
         meta.getPersistentDataContainer().set(itemKey, PersistentDataType.STRING, legend.id());

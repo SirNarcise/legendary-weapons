@@ -1,5 +1,6 @@
 package ru.saratori.legends;
 
+import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -17,22 +18,17 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** Винтовка: ПКМ включает и выключает прицел, ЛКМ стреляет. */
+/** Винтовка на основе подзорной трубы: ПКМ прицел, выстрел по отпусканию или ЛКМ. */
 class Rifle implements Listener {
 
     private static final long RELOAD_MS = 3000;
@@ -41,9 +37,7 @@ class Rifle implements Listener {
 
     private final LegendsPlugin plugin;
     private final NamespacedKey originKey;
-    private final Set<UUID> scoped = new HashSet<>();
-    private final Map<UUID, Long> loadedAt = new HashMap<>();
-    private final Map<UUID, Long> lastRightClick = new HashMap<>();
+    private final Map<UUID, Long> reloading = new HashMap<>();
 
     Rifle(LegendsPlugin plugin) {
         this.plugin = plugin;
@@ -54,28 +48,33 @@ class Rifle implements Listener {
         return plugin.legendOf(player.getInventory().getItemInMainHand()) == Legend.RIFLE;
     }
 
+    // ПКМ не трогаем: игра сама включает зум и рамку подзорной трубы
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
         if (plugin.legendOf(event.getItem()) != Legend.RIFLE || !holds(event.getPlayer())) return;
-        Player player = event.getPlayer();
         Action action = event.getAction();
-        if (action == Action.PHYSICAL) return;
+        if (action != Action.LEFT_CLICK_AIR && action != Action.LEFT_CLICK_BLOCK) return;
         event.setCancelled(true);
+        shoot(event.getPlayer());
+    }
 
-        if (action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK) {
-            shoot(player);
-            return;
-        }
-        // Пока ПКМ зажата, клики повторяются: прицел переключается один раз
-        long now = System.currentTimeMillis();
-        long previous = lastRightClick.getOrDefault(player.getUniqueId(), 0L);
-        lastRightClick.put(player.getUniqueId(), now);
-        if (now - previous < 300) return;
-        if (scoped.add(player.getUniqueId())) {
-            player.playSound(player.getLocation(), Sound.ITEM_SPYGLASS_USE, 1f, 1f);
-        } else {
-            unscope(player);
-        }
+    // Опустили подзорную трубу: выстрел
+    @EventHandler
+    public void onStopScope(PlayerStopUsingItemEvent event) {
+        if (plugin.legendOf(event.getItem()) != Legend.RIFLE) return;
+        Player player = event.getPlayer();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && !player.isDead() && holds(player)) shoot(player);
+        });
+    }
+
+    private boolean hasArrow(Player player) {
+        return player.getGameMode() == GameMode.CREATIVE
+                || player.getInventory().containsAtLeast(new ItemStack(Material.ARROW), 1);
+    }
+
+    private boolean scoping(Player player) {
+        return player.isHandRaised() && plugin.legendOf(player.getActiveItem()) == Legend.RIFLE;
     }
 
     // ЛКМ прямо по существу: вместо удара делаем выстрел
@@ -86,46 +85,59 @@ class Rifle implements Listener {
         shoot(event.getPlayer());
     }
 
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        if (scoped.contains(event.getPlayer().getUniqueId())) unscope(event.getPlayer());
-    }
-
-    /** Вызывается каждые 2 тика. */
+    /** Вызывается каждые 2 тика: ведёт перезарядку. */
     void tick() {
+        long now = System.currentTimeMillis();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!scoped.contains(player.getUniqueId())) continue;
-            if (!holds(player) || player.isDead()) {
-                unscope(player);
+            UUID id = player.getUniqueId();
+            Long start = reloading.get(id);
+            if (start == null) continue;
+            // Изменение предмета сбило бы прицел, поэтому ждём, пока его опустят
+            if (scoping(player)) continue;
+            long passed = now - start;
+            if (passed < RELOAD_MS) {
+                String model = passed < 900 ? "rifle_reload_0"
+                        : passed < 2100 ? "rifle_reload_1" : "rifle_reload_2";
+                show(player, new NamespacedKey(plugin, model));
                 continue;
             }
-            // Сильное замедление сужает обзор на клиенте и даёт приближение
-            player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20, 6, false, false, false));
+            reloading.remove(id);
+            show(player, new NamespacedKey(plugin, "rifle"));
+            player.playSound(player.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.8f, 1.7f);
         }
     }
 
-    private void unscope(Player player) {
-        scoped.remove(player.getUniqueId());
-        player.removePotionEffect(PotionEffectType.SLOWNESS);
-        player.playSound(player.getLocation(), Sound.ITEM_SPYGLASS_STOP_USING, 1f, 1f);
+    /** Сколько секунд осталось до конца перезарядки. */
+    long secondsLeft(UUID id) {
+        Long start = reloading.get(id);
+        if (start == null) return 0;
+        return Math.max(1, (RELOAD_MS - (System.currentTimeMillis() - start) + 999) / 1000);
+    }
+
+    private void show(Player player, NamespacedKey model) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (plugin.legendOf(item) != Legend.RIFLE) continue;
+            ItemMeta meta = item.getItemMeta();
+            if (model.equals(meta.getItemModel())) continue;
+            meta.setItemModel(model);
+            item.setItemMeta(meta);
+        }
     }
 
     private void shoot(Player player) {
-        UUID id = player.getUniqueId();
-        long now = System.currentTimeMillis();
-        long ready = loadedAt.getOrDefault(id, 0L);
-        if (now < ready) {
+        if (reloading.containsKey(player.getUniqueId())) {
             player.sendActionBar(Component.text("Перезарядка..."));
             return;
         }
+        if (!hasArrow(player)) {
+            player.sendActionBar(Component.text("Нужны стрелы"));
+            return;
+        }
         if (player.getGameMode() != GameMode.CREATIVE) {
-            if (!player.getInventory().containsAtLeast(new ItemStack(Material.ARROW), 1)) {
-                player.sendActionBar(Component.text("Нужны стрелы"));
-                return;
-            }
             player.getInventory().removeItem(new ItemStack(Material.ARROW));
         }
-        loadedAt.put(id, now + RELOAD_MS);
+        reloading.put(player.getUniqueId(), System.currentTimeMillis());
+        player.setCooldown(plugin.create(Legend.RIFLE), (int) (RELOAD_MS / 50));
 
         Arrow arrow = player.launchProjectile(Arrow.class,
                 player.getEyeLocation().getDirection().multiply(SPEED));
@@ -137,7 +149,6 @@ class Rifle implements Listener {
                 from.getX() + ";" + from.getY() + ";" + from.getZ());
         slowFall(arrow);
         player.getWorld().playSound(from, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.8f);
-        reload(player);
     }
 
     // Каждый тик возвращаем половину гравитации стрелы (она равна 0.05)
@@ -165,26 +176,5 @@ class Rifle implements Listener {
                 Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         double distance = event.getEntity().getLocation().toVector().distance(start);
         event.setDamage(16 + Math.min(120, distance) * 0.2);
-    }
-
-    private void reload(Player player) {
-        frame(player, "rifle_reload_0", 5);
-        frame(player, "rifle_reload_1", 20);
-        frame(player, "rifle_reload_2", 40);
-        frame(player, "rifle", 60);
-    }
-
-    private void frame(Player player, String model, long delay) {
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            for (ItemStack item : player.getInventory().getContents()) {
-                if (plugin.legendOf(item) != Legend.RIFLE) continue;
-                ItemMeta meta = item.getItemMeta();
-                meta.setItemModel(new NamespacedKey(plugin, model));
-                item.setItemMeta(meta);
-            }
-            if (model.equals("rifle")) {
-                player.playSound(player.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.8f, 1.7f);
-            }
-        }, delay);
     }
 }

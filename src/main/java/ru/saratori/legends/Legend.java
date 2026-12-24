@@ -2,6 +2,7 @@ package ru.saratori.legends;
 
 import org.bukkit.Material;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -14,7 +15,7 @@ enum Legend {
             "SSG/NCT/EBN", Map.of('S', WITHER_SKELETON_SKULL, 'G', GHAST_TEAR, 'N', NETHERITE_INGOT, 'C', NETHER_STAR, 'T', TOTEM_OF_UNDYING, 'E', ECHO_SHARD, 'B', BONE_BLOCK)),
     SCULK_SWORD(NETHERITE_SWORD, "Скалковый меч", "+1 урона за каждые 10 уровней. ПКМ: 10 уровней за силу и защиту", 7, 1.6,
             "KEK/CEC/KRK", Map.of('K', SCULK_CATALYST, 'E', ECHO_SHARD, 'C', SCULK_SHRIEKER, 'R', NETHERITE_INGOT)),
-    RIFLE(BLAZE_ROD, "Винтовка", "ПКМ: прицел. ЛКМ: выстрел. Чем дальше, тем больнее", 0, 0,
+    RIFLE(SPYGLASS, "Винтовка", "Чем дальше цель, тем больше урон", 0, 0,
             "III/NSC/N R", Map.of('I', IRON_BLOCK, 'N', NETHERITE_INGOT, 'S', SPYGLASS, 'C', CROSSBOW, 'R', BREEZE_ROD)),
     BATTLE_AXE(NETHERITE_AXE, "Боевой топор", "Крит оглушает на 1,5 с (перезарядка 25 с)", 10, 1.0,
             "NAN/NBN/OBO", Map.of('N', NETHERITE_INGOT, 'A', ANVIL, 'B', BREEZE_ROD, 'O', CRYING_OBSIDIAN)),
@@ -50,6 +51,24 @@ enum Legend {
         this.speed = speed;
         this.shape = shape.split("/");
         this.ingredients = ingredients;
+    }
+
+    /** Карточка предмета: клавиши, перезарядка и условия. */
+    List<String> card() {
+        return switch (this) {
+            case BANHAMMER -> List.of("Пассивно: при убийстве игрока", "жертва теряет 2 жизни, вы получаете обе");
+            case SCYTHE -> List.of("ПКМ: вампиризм на 10 с", "Лечит 30% нанесённого урона", "Перезарядка: 45 с");
+            case SCULK_SWORD -> List.of("Пассивно: +1 урона за 10 уровней", "ПКМ: сила и защита на 10 с", "Цена: 10 уровней. Перезарядка: 45 с");
+            case RIFLE -> List.of("Держать и отпустить ПКМ: выстрел с прицелом", "ЛКМ: выстрел без прицела", "Перезарядка: 3 с, тратит 1 стрелу", "Урон: 16-40, растёт до 120 блоков");
+            case BATTLE_AXE -> List.of("Крит: оглушение на 1,5 с", "Шанс: 100% при крите", "Перезарядка: 25 с");
+            case SACRIFICE_BLADE -> List.of("Убийство моба: +3 урона на 15 с", "Убийство игрока: +1 урона навсегда (до +4)");
+            case SPEED_TRIDENT -> List.of("ЛКМ: рывок. Перезарядка: 6 с", "ПКМ: тяга без воды. Перезарядка: 8 с");
+            case HASTE_CROWN -> List.of("Надета: спешка II", "Защита IV");
+            case ANCIENT_PLATE -> List.of("Надет: +4 сердца и лечение", "Защита IV");
+            case TRICK_LEGS -> List.of("Shift в прыжке: второй прыжок", "Защита IV");
+            case HERMES_BOOTS -> List.of("Надеты: нет урона от падения", "Все основные чары");
+            case BETRAY_KNIFE -> List.of("Каждый удар в комбо: +1 урона", "Сброс: промах или пауза дольше 1 с");
+        };
     }
 
     String id() {

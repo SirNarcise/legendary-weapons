@@ -1,0 +1,69 @@
+package ru.saratori.legends;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.UUID;
+
+/** Строка над хотбаром для легендарного предмета в руке. */
+class Hud {
+
+    private final LegendsPlugin plugin;
+    private final Powers powers;
+    private final Rifle rifle;
+
+    Hud(LegendsPlugin plugin, Powers powers, Rifle rifle) {
+        this.plugin = plugin;
+        this.powers = powers;
+        this.rifle = rifle;
+    }
+
+    void tick() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            ItemStack item = player.getInventory().getItemInMainHand();
+            Legend legend = plugin.legendOf(item);
+            if (legend == null) continue;
+            Component status = status(player, legend, item);
+            if (status == null) continue;
+            player.sendActionBar(Component.text(legend.title + "  |  ", NamedTextColor.GOLD).append(status));
+        }
+    }
+
+    private Component status(Player player, Legend legend, ItemStack item) {
+        UUID id = player.getUniqueId();
+        return switch (legend) {
+            case BANHAMMER -> info("Убийство: -2 жизни врагу, +2 вам");
+            case SCYTHE -> powers.vampireLeft(id) > 0
+                    ? info("Вампиризм активен: " + powers.vampireLeft(id) + " с")
+                    : ability("ПКМ вампиризм", powers.cooldownLeft(id, "vampire"));
+            case SCULK_SWORD -> info("Бонус +" + player.getLevel() / 10 + "  ")
+                    .append(player.getLevel() < 10
+                            ? Component.text("ПКМ: нужно 10 уровней", NamedTextColor.RED)
+                            : ability("ПКМ усиление", powers.cooldownLeft(id, "sculk")));
+            case RIFLE -> rifle.secondsLeft(id) > 0
+                    ? Component.text("Перезарядка: " + rifle.secondsLeft(id) + " с", NamedTextColor.RED)
+                    : Component.text("Готова к выстрелу", NamedTextColor.GREEN);
+            case BATTLE_AXE -> ability("Крит: оглушение", powers.cooldownLeft(id, "stun"));
+            case SACRIFICE_BLADE -> info("Навсегда +" + powers.kills(item)
+                    + (powers.boostLeft(id) > 0 ? "  |  Жертва +3: " + powers.boostLeft(id) + " с" : ""));
+            case SPEED_TRIDENT -> ability("ЛКМ рывок", powers.cooldownLeft(id, "dash"))
+                    .append(info("  |  "))
+                    .append(ability("ПКМ тяга", powers.cooldownLeft(id, "pull")));
+            case BETRAY_KNIFE -> info("Комбо: " + powers.combo(id));
+            default -> null;
+        };
+    }
+
+    private Component info(String text) {
+        return Component.text(text, NamedTextColor.WHITE);
+    }
+
+    private Component ability(String name, long left) {
+        return left > 0
+                ? Component.text(name + ": " + left + " с", NamedTextColor.RED)
+                : Component.text(name + ": готово", NamedTextColor.GREEN);
+    }
+}

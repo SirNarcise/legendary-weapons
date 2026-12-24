@@ -99,6 +99,15 @@ class Powers implements Listener {
             return false;
         }
         cooldowns.put(key, now + seconds * 1000L);
+        // Белая анимация перезарядки на иконке (у рывка только текст)
+        Legend shown = switch (ability) {
+            case "vampire" -> Legend.SCYTHE;
+            case "sculk" -> Legend.SCULK_SWORD;
+            case "stun" -> Legend.BATTLE_AXE;
+            case "pull" -> Legend.SPEED_TRIDENT;
+            default -> null;
+        };
+        if (shown != null) player.setCooldown(plugin.create(shown), seconds * 20);
         return true;
     }
 
@@ -193,7 +202,6 @@ class Powers implements Listener {
             event.setDamage(event.getDamage() + hits * charge);
             combo.put(id, hits + 1);
             lastHit.put(id, now);
-            player.sendActionBar(Component.text("Комбо: " + (hits + 1)));
         } else if (legend == Legend.BATTLE_AXE && event.isCritical() && ready(player, "stun", 25)) {
             effect(target, PotionEffectType.SLOWNESS, 30, 254);
             effects.stun(target);
@@ -245,7 +253,28 @@ class Powers implements Listener {
         }
     }
 
-    private int kills(ItemStack item) {
+    private static long secondsUntil(long time) {
+        return Math.max(0, (time - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    long cooldownLeft(UUID id, String ability) {
+        return secondsUntil(cooldowns.getOrDefault(id + ability, 0L));
+    }
+
+    long vampireLeft(UUID id) {
+        return secondsUntil(vampires.getOrDefault(id, 0L));
+    }
+
+    long boostLeft(UUID id) {
+        return secondsUntil(mobBoost.getOrDefault(id, 0L));
+    }
+
+    int combo(UUID id) {
+        if (System.currentTimeMillis() - lastHit.getOrDefault(id, 0L) > 1000) return 0;
+        return combo.getOrDefault(id, 0);
+    }
+
+    int kills(ItemStack item) {
         return item.getItemMeta().getPersistentDataContainer()
                 .getOrDefault(killsKey, PersistentDataType.INTEGER, 0);
     }
