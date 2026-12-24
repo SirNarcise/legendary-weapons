@@ -220,7 +220,7 @@ class Powers implements Listener {
         if (origin == null) return;
         Vector start = new Vector(origin[0], origin[1], origin[2]);
         double distance = event.getEntity().getLocation().toVector().distance(start);
-        event.setDamage(Math.min(18, 6 + distance * 0.2));
+        event.setDamage(Math.min(30, 6 + distance * 0.2));
     }
 
     private double[] parse(String text) {

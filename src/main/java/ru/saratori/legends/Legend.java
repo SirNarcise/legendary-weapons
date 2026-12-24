@@ -15,7 +15,7 @@ enum Legend {
     SCULK_SWORD(NETHERITE_SWORD, "Скалковый меч", "+1 урона за каждые 10 уровней. ПКМ: 10 уровней за силу и защиту", 7, 1.6,
             "KEK/CEC/KRK", Map.of('K', SCULK_CATALYST, 'E', ECHO_SHARD, 'C', SCULK_SHRIEKER, 'R', NETHERITE_INGOT)),
     RIFLE(CROSSBOW, "Винтовка", "Чем дальше цель, тем больше урон", 0, 0,
-            "III/NSC/  R", Map.of('I', IRON_BLOCK, 'N', NETHERITE_INGOT, 'S', SPYGLASS, 'C', CROSSBOW, 'R', BREEZE_ROD)),
+            "III/NSC/N R", Map.of('I', IRON_BLOCK, 'N', NETHERITE_INGOT, 'S', SPYGLASS, 'C', CROSSBOW, 'R', BREEZE_ROD)),
     BATTLE_AXE(NETHERITE_AXE, "Боевой топор", "Крит оглушает на 1,5 с (перезарядка 25 с)", 10, 1.0,
             "NAN/NBN/OBO", Map.of('N', NETHERITE_INGOT, 'A', ANVIL, 'B', BREEZE_ROD, 'O', CRYING_OBSIDIAN)),
     SACRIFICE_BLADE(NETHERITE_SWORD, "Клинок жертвоприношения", "Мобы: +3 на 15 с. Игроки: +1 навсегда (до +4)", 7, 1.6,
