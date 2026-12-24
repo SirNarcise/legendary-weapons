@@ -13,4 +13,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: LegWeapons
-          path: target/Lives.jar
+          path: target/*.jar
