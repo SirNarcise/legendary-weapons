@@ -1,0 +1,206 @@
+package ru.saratori.legends;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.Keyed;
+import org.bukkit.NamespacedKey;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.CrafterCraftEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+
+public class LegendsPlugin extends JavaPlugin implements Listener {
+
+    private NamespacedKey itemKey;
+    private File dataFile;
+    private YamlConfiguration data;
+    private Menus menus;
+
+    @Override
+    public void onEnable() {
+        getDataFolder().mkdirs();
+        dataFile = new File(getDataFolder(), "data.yml");
+        data = YamlConfiguration.loadConfiguration(dataFile);
+        itemKey = new NamespacedKey(this, "legend");
+
+        for (Legend legend : Legend.values()) {
+            ShapedRecipe recipe = new ShapedRecipe(new NamespacedKey(this, legend.id()), create(legend));
+            recipe.shape(legend.shape);
+            legend.ingredients.forEach(recipe::setIngredient);
+            Bukkit.addRecipe(recipe);
+        }
+        loadAdvancements();
+
+        menus = new Menus(this);
+        Powers powers = new Powers(this);
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(menus, this);
+        getServer().getPluginManager().registerEvents(powers, this);
+        getServer().getScheduler().runTaskTimer(this, powers::armorTick, 20L, 40L);
+    }
+
+    ItemStack create(Legend legend) {
+        ItemStack item = new ItemStack(legend.material);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text(legend.title, NamedTextColor.GOLD)
+                .decoration(TextDecoration.ITALIC, false));
+        meta.lore(List.of(Component.text(legend.description, NamedTextColor.GRAY)));
+        meta.setUnbreakable(true);
+        meta.setEnchantmentGlintOverride(true);
+        meta.getPersistentDataContainer().set(itemKey, PersistentDataType.STRING, legend.id());
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    Legend legendOf(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return null;
+        String id = item.getItemMeta().getPersistentDataContainer().get(itemKey, PersistentDataType.STRING);
+        return find(id);
+    }
+
+    private Legend find(String id) {
+        for (Legend legend : Legend.values()) {
+            if (legend.id().equals(id)) return legend;
+        }
+        return null;
+    }
+
+    private Legend ofRecipe(Recipe recipe) {
+        if (!(recipe instanceof Keyed keyed)) return null;
+        if (!keyed.getKey().getNamespace().equals(itemKey.getNamespace())) return null;
+        return find(keyed.getKey().getKey());
+    }
+
+    boolean isCrafted(Legend legend) {
+        return data.contains(legend.id());
+    }
+
+    private void save() {
+        try {
+            data.save(dataFile);
+        } catch (IOException e) {
+            getLogger().severe("Не удалось сохранить data.yml: " + e.getMessage());
+        }
+    }
+
+    @EventHandler
+    public void onPrepare(PrepareItemCraftEvent event) {
+        for (ItemStack item : event.getInventory().getMatrix()) {
+            if (legendOf(item) != null) {
+                event.getInventory().setResult(null);
+                return;
+            }
+        }
+        Legend legend = ofRecipe(event.getRecipe());
+        if (legend != null && isCrafted(legend)) event.getInventory().setResult(null);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCraft(CraftItemEvent event) {
+        Legend legend = ofRecipe(event.getRecipe());
+        if (legend == null) return;
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+
+        ClickType click = event.getClick();
+        boolean simple = (click == ClickType.LEFT || click == ClickType.RIGHT)
+                && player.getItemOnCursor().getType().isAir();
+        if (isCrafted(legend) || !simple) {
+            event.setCancelled(true);
+            player.sendMessage(Component.text(isCrafted(legend)
+                    ? "Этот предмет уже скрафтили"
+                    : "Заберите предмет обычным кликом с пустым курсором"));
+            return;
+        }
+
+        data.set(legend.id() + ".uuid", player.getUniqueId().toString());
+        data.set(legend.id() + ".name", player.getName());
+        save();
+        Bukkit.broadcast(Component.text(player.getName() + " создал легендарный предмет: " + legend.title,
+                NamedTextColor.GOLD));
+        award(player, "root");
+        award(player, legend.id());
+    }
+
+    // Автокрафтер не может создавать легендарные предметы
+    @EventHandler
+    public void onCrafter(CrafterCraftEvent event) {
+        if (ofRecipe(event.getRecipe()) != null) event.setCancelled(true);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void loadAdvancements() {
+        load("root", "nether_star", "Легенды", "Создайте легендарный предмет", null);
+        for (Legend legend : Legend.values()) {
+            load(legend.id(), legend.material.getKey().getKey(), legend.title, legend.description, "root");
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void load(String id, String icon, String title, String description, String parent) {
+        NamespacedKey key = new NamespacedKey(this, id);
+        if (Bukkit.getAdvancement(key) != null) return;
+        String link = parent == null
+                ? "\"background\":\"minecraft:gui/advancements/backgrounds/stone\","
+                : "";
+        String head = parent == null ? "" : "\"parent\":\"legends:" + parent + "\",";
+        String json = "{" + head + "\"display\":{" + link
+                + "\"icon\":{\"id\":\"minecraft:" + icon + "\"},"
+                + "\"title\":\"" + title + "\",\"description\":\"" + description + "\","
+                + "\"frame\":\"challenge\",\"announce_to_chat\":false},"
+                + "\"criteria\":{\"crafted\":{\"trigger\":\"minecraft:impossible\"}}}";
+        Bukkit.getUnsafe().loadAdvancement(key, json);
+    }
+
+    private void award(Player player, String id) {
+        Advancement advancement = Bukkit.getAdvancement(new NamespacedKey(this, id));
+        if (advancement != null) player.getAdvancementProgress(advancement).awardCriteria("crafted");
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("craft") && sender instanceof Player player) {
+            menus.openList(player);
+            return true;
+        }
+        if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
+            for (Legend legend : Legend.values()) {
+                String owner = data.getString(legend.id() + ".name", "ещё не создан");
+                sender.sendMessage(Component.text(legend.title + " (" + legend.id() + "): " + owner));
+            }
+            return true;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("reset")) {
+            if (!sender.hasPermission("legends.admin")) {
+                sender.sendMessage(Component.text("Недостаточно прав"));
+                return true;
+            }
+            Legend legend = find(args[1]);
+            if (legend == null) return false;
+            data.set(legend.id(), null);
+            save();
+            sender.sendMessage(Component.text(legend.title + " снова можно скрафтить"));
+            return true;
+        }
+        return false;
+    }
+}

@@ -1,0 +1,12 @@
+name: Legends
+version: '1.0'
+main: ru.saratori.legends.LegendsPlugin
+api-version: '1.21'
+softdepend: [Lives]
+commands:
+  leg:
+    description: Легендарные предметы
+    usage: "/leg craft, /leg list или /leg reset <id>"
+permissions:
+  legends.admin:
+    default: op
