@@ -12,5 +12,5 @@ jobs:
       - run: mvn -B package
       - uses: actions/upload-artifact@v4
         with:
-          name: Lives
+          name: LegWeapons
           path: target/Lives.jar
