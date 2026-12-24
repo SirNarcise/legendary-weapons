@@ -6,6 +6,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -28,8 +29,9 @@ class Effects implements Listener {
         Color color = switch (legend) {
             case BANHAMMER -> Color.fromRGB(220, 30, 50);
             case SCYTHE -> Color.fromRGB(150, 60, 240);
-            case THUNDER_AXE -> Color.fromRGB(60, 220, 255);
-            case FROST_BLADE -> Color.fromRGB(180, 240, 255);
+            case SCULK_SWORD, SPEED_TRIDENT -> Color.fromRGB(30, 210, 200);
+            case SACRIFICE_BLADE -> Color.fromRGB(140, 0, 20);
+            case BETRAY_KNIFE -> Color.fromRGB(90, 200, 60);
             default -> Color.fromRGB(255, 200, 60);
         };
         return new Particle.DustOptions(color, 1.4f);
@@ -55,15 +57,15 @@ class Effects implements Listener {
                 world.spawnParticle(Particle.SOUL_FIRE_FLAME, hit, 20, 0.3, 0.5, 0.3, 0.04);
                 world.playSound(hit, Sound.ENTITY_WITHER_SHOOT, 0.4f, 1.6f);
             }
-            case THUNDER_AXE -> {
+            case BATTLE_AXE -> {
                 world.spawnParticle(Particle.ELECTRIC_SPARK, hit, 30, 0.3, 0.5, 0.3, 0.3);
-                world.playSound(hit, Sound.ITEM_TRIDENT_THUNDER, 0.3f, 1.8f);
+                world.playSound(hit, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8f, 0.7f);
             }
-            case FROST_BLADE -> {
-                world.spawnParticle(Particle.SNOWFLAKE, hit, 30, 0.3, 0.5, 0.3, 0.08);
-                world.playSound(hit, Sound.BLOCK_GLASS_BREAK, 0.6f, 1.5f);
+            case SCULK_SWORD -> {
+                world.spawnParticle(Particle.SCULK_SOUL, hit, 30, 0.3, 0.5, 0.3, 0.08);
+                world.playSound(hit, Sound.BLOCK_SCULK_SHRIEKER_BREAK, 0.6f, 1.2f);
             }
-            case POSEIDON -> world.spawnParticle(Particle.SPLASH, hit, 60, 0.4, 0.5, 0.4, 0.1);
+            case SPEED_TRIDENT -> world.spawnParticle(Particle.SPLASH, hit, 60, 0.4, 0.5, 0.4, 0.1);
             default -> { }
         }
     }
@@ -103,7 +105,7 @@ class Effects implements Listener {
         });
         Sound sound = switch (legend) {
             case SCYTHE -> Sound.ENTITY_WITHER_SHOOT;
-            case WIND_STAFF -> Sound.ENTITY_BREEZE_WIND_BURST;
+            case SPEED_TRIDENT -> Sound.ENTITY_BREEZE_WIND_BURST;
             default -> Sound.BLOCK_BEACON_ACTIVATE;
         };
         player.getWorld().playSound(player.getLocation(), sound, 0.8f, 1.2f);
@@ -126,12 +128,88 @@ class Effects implements Listener {
                             Math.cos(angle), tick * 0.08, Math.sin(angle));
                     player.getWorld().spawnParticle(Particle.DUST, point, 2, dust);
                 }
-                if (legend == Legend.WIND_STAFF) {
-                    player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation(), 4, 0.2, 0.1, 0.2, 0.02);
-                }
                 tick++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private interface Frame {
+        void draw(int tick);
+    }
+
+    private void animate(LivingEntity target, int length, Frame frame) {
+        new BukkitRunnable() {
+            int tick;
+
+            @Override
+            public void run() {
+                if (tick >= length || !target.isValid() || target.isDead()) {
+                    cancel();
+                    return;
+                }
+                frame.draw(tick++);
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private void ring(LivingEntity target, Particle particle, double radius, double height, double turn, int points) {
+        for (int i = 0; i < points; i++) {
+            double angle = turn + i * Math.PI * 2 / points;
+            target.getWorld().spawnParticle(particle, target.getLocation()
+                    .add(Math.cos(angle) * radius, height, Math.sin(angle) * radius), 1, 0, 0, 0, 0);
+        }
+    }
+
+    // Коса: сжимающийся вихрь, затем аура на всё время вампиризма
+    void vampire(Player player) {
+        animate(player, 200, t -> {
+            if (t < 20) ring(player, Particle.WITCH, 2.5 - t * 0.1, t * 0.1, t * 0.3, 8);
+            else if (t % 5 == 0) ring(player, Particle.WITCH, 0.6, 0.2, t * 0.1, 4);
+        });
+    }
+
+    // Скалковый меч: расходящаяся волна
+    void shockwave(Player player) {
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_CHARGE, 0.7f, 1.6f);
+        animate(player, 12, t -> ring(player, Particle.SCULK_SOUL, 0.5 + t * 0.4, 0.2, 0, 24));
+    }
+
+    // Трезубец: след за рывком и тягой
+    void trail(Player player) {
+        player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 0.7f, 1.3f);
+        animate(player, 15, t -> {
+            ring(player, Particle.BUBBLE_POP, 0.7, 1, t * 0.8, 6);
+            player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation().add(0, 1, 0), 3, 0.2, 0.2, 0.2, 0.01);
+        });
+    }
+
+    // Топор: звёзды кружат над головой оглушённого
+    void stun(LivingEntity target) {
+        target.getWorld().playSound(target.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.8f, 1.4f);
+        animate(target, 30, t -> ring(target, Particle.CRIT, 0.6, target.getHeight() + 0.3, t * 0.4, 3));
+    }
+
+    // Клинок: поднимающаяся красная спираль
+    void sacrifice(Player player) {
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WITHER_SHOOT, 0.4f, 0.6f);
+        Particle.DustOptions red = color(Legend.SACRIFICE_BLADE);
+        animate(player, 20, t -> {
+            for (int arm = 0; arm < 2; arm++) {
+                double angle = t * 0.5 + arm * Math.PI;
+                player.getWorld().spawnParticle(Particle.DUST, player.getLocation()
+                        .add(Math.cos(angle) * 0.8, t * 0.11, Math.sin(angle) * 0.8), 3, red);
+            }
+        });
+    }
+
+    void reloaded(LivingEntity shooter) {
+        shooter.getWorld().playSound(shooter.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.8f, 1.7f);
+    }
+
+    void jump(Player player) {
+        animate(player, 6, t -> ring(player, Particle.CLOUD, 0.4 + t * 0.25, 0, 0, 12));
+        player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation(), 20, 0.4, 0.1, 0.4, 0.02);
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BREEZE_WIND_BURST, 0.6f, 1.4f);
     }
 
     private Location orbit(Player player, int tick) {

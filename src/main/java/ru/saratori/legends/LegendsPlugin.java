@@ -7,6 +7,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 import org.bukkit.advancement.Advancement;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -61,7 +65,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(powers, this);
-        getServer().getScheduler().runTaskTimer(this, powers::armorTick, 20L, 40L);
+        getServer().getScheduler().runTaskTimer(this, powers::tick, 20L, 2L);
     }
 
     ItemStack create(Legend legend) {
@@ -79,12 +83,13 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         meta.setUnbreakable(true);
         meta.setEnchantmentGlintOverride(false);
         meta.getPersistentDataContainer().set(itemKey, PersistentDataType.STRING, legend.id());
+        stats(meta, legend);
         meta.setItemModel(new NamespacedKey(this, legend.id()));
 
         EquipmentSlot slot = switch (legend) {
-            case CROWN -> EquipmentSlot.HEAD;
-            case TITAN_PLATE -> EquipmentSlot.CHEST;
-            case SWIFT_LEGS -> EquipmentSlot.LEGS;
+            case HASTE_CROWN -> EquipmentSlot.HEAD;
+            case ANCIENT_PLATE -> EquipmentSlot.CHEST;
+            case TRICK_LEGS -> EquipmentSlot.LEGS;
             case HERMES_BOOTS -> EquipmentSlot.FEET;
             default -> null;
         };
@@ -94,6 +99,37 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
             equippable.setModel(new NamespacedKey(this, legend.id()));
             meta.setEquippable(equippable);
         }
+    }
+
+    private void stats(ItemMeta meta, Legend legend) {
+        if (legend.damage > 0) {
+            meta.removeAttributeModifier(Attribute.ATTACK_DAMAGE);
+            meta.removeAttributeModifier(Attribute.ATTACK_SPEED);
+            // Базовые значения игрока: урон 1, скорость атаки 4
+            modifier(meta, Attribute.ATTACK_DAMAGE, "damage", legend.damage - 1);
+            modifier(meta, Attribute.ATTACK_SPEED, "speed", legend.speed - 4);
+        }
+        switch (legend) {
+            case HASTE_CROWN, ANCIENT_PLATE, TRICK_LEGS -> meta.addEnchant(Enchantment.PROTECTION, 4, true);
+            case HERMES_BOOTS -> {
+                meta.addEnchant(Enchantment.PROTECTION, 4, true);
+                meta.addEnchant(Enchantment.BLAST_PROTECTION, 4, true);
+                meta.addEnchant(Enchantment.FIRE_PROTECTION, 4, true);
+                meta.addEnchant(Enchantment.PROJECTILE_PROTECTION, 4, true);
+                meta.addEnchant(Enchantment.FEATHER_FALLING, 4, true);
+                meta.addEnchant(Enchantment.DEPTH_STRIDER, 3, true);
+                meta.addEnchant(Enchantment.SOUL_SPEED, 3, true);
+                meta.addEnchant(Enchantment.THORNS, 3, true);
+                meta.addEnchant(Enchantment.UNBREAKING, 3, true);
+                meta.addEnchant(Enchantment.MENDING, 1, true);
+            }
+            default -> { }
+        }
+    }
+
+    private void modifier(ItemMeta meta, Attribute attribute, String name, double amount) {
+        meta.addAttributeModifier(attribute, new AttributeModifier(new NamespacedKey(this, name), amount,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
     }
 
     // Обновляет вид предметов, скрафченных до появления текстур

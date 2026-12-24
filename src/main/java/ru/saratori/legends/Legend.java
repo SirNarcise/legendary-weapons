@@ -2,55 +2,57 @@ package ru.saratori.legends;
 
 import org.bukkit.Material;
 
+import java.util.Locale;
 import java.util.Map;
 
 import static org.bukkit.Material.*;
 
 enum Legend {
-    BANHAMMER(MACE, "Banhammer", "Убийство им отнимает сразу 2 жизни",
-            r("NHN", "SCS", "NBN"), Map.of('N', NETHERITE_BLOCK, 'H', HEAVY_CORE, 'S', WITHER_SKELETON_SKULL, 'C', NETHER_STAR, 'B', BREEZE_ROD)),
-    SCYTHE(NETHERITE_HOE, "Коса смерти", "ПКМ: вампиризм на 10 секунд (перезарядка 60 с)",
-            r("SSG", "NCT", "EBN"), Map.of('S', WITHER_SKELETON_SKULL, 'G', GHAST_TEAR, 'N', NETHERITE_INGOT, 'C', NETHER_STAR, 'T', TOTEM_OF_UNDYING, 'E', ECHO_SHARD, 'B', BONE_BLOCK)),
-    THUNDER_AXE(NETHERITE_AXE, "Топор грома", "Удар с шансом 20% вызывает молнию",
-            r("LNL", "CBN", "LBL"), Map.of('L', LIGHTNING_ROD, 'N', NETHERITE_INGOT, 'C', CREEPER_HEAD, 'B', BREEZE_ROD)),
-    FROST_BLADE(DIAMOND_SWORD, "Ледяной клинок", "Замедляет врага на 3 секунды",
-            r("BNB", "BHB", "DRD"), Map.of('B', BLUE_ICE, 'N', NETHERITE_INGOT, 'H', HEART_OF_THE_SEA, 'D', DIAMOND_BLOCK, 'R', BREEZE_ROD)),
-    POSEIDON(TRIDENT, "Трезубец Посейдона", "Бросок вызывает молнию в месте попадания",
-            r("PHP", "NTN", "PCP"), Map.of('P', PRISMARINE_CRYSTALS, 'H', HEART_OF_THE_SEA, 'N', NETHERITE_INGOT, 'T', TRIDENT, 'C', CONDUIT)),
-    HUNTER_BOW(BOW, "Лук охотника", "Стрелы отравляют и подсвечивают цель",
-            r("ESF", "EBS", "ESF"), Map.of('E', ENDER_EYE, 'S', SPECTRAL_ARROW, 'F', FERMENTED_SPIDER_EYE, 'B', BOW)),
-    WIND_STAFF(BLAZE_ROD, "Посох ветра", "ПКМ: рывок вперёд (перезарядка 15 с)",
-            r("WBW", "PRP", "WBW"), Map.of('W', WIND_CHARGE, 'B', BREEZE_ROD, 'P', PHANTOM_MEMBRANE, 'R', NETHERITE_INGOT)),
-    ANCIENT_HEART(ECHO_SHARD, "Сердце древних", "ПКМ: регенерация и поглощение (перезарядка 90 с)",
-            r("EGE", "THT", "EGE"), Map.of('E', ECHO_SHARD, 'G', ENCHANTED_GOLDEN_APPLE, 'T', TOTEM_OF_UNDYING, 'H', HEART_OF_THE_SEA)),
-    CROWN(NETHERITE_HELMET, "Корона ночи", "Ночное зрение",
-            r("GCG", "EHE", "GNG"), Map.of('G', GOLD_BLOCK, 'C', GOLDEN_CARROT, 'E', ENDER_EYE, 'H', NETHERITE_HELMET, 'N', NETHER_STAR)),
-    TITAN_PLATE(NETHERITE_CHESTPLATE, "Нагрудник титана", "+10 сердец здоровья",
-            r("GSG", "NCN", "DND"), Map.of('G', ENCHANTED_GOLDEN_APPLE, 'S', NETHER_STAR, 'N', NETHERITE_BLOCK, 'C', NETHERITE_CHESTPLATE, 'D', DIAMOND_BLOCK)),
-    SWIFT_LEGS(NETHERITE_LEGGINGS, "Поножи вихря", "Скорость II",
-            r("SNS", "BLB", "SNS"), Map.of('S', SUGAR, 'N', NETHERITE_INGOT, 'B', BREEZE_ROD, 'L', NETHERITE_LEGGINGS)),
-    HERMES_BOOTS(NETHERITE_BOOTS, "Сапоги Гермеса", "Высокий прыжок и нет урона от падения",
-            r("FEF", "NBN", "R R"), Map.of('F', FEATHER, 'E', ELYTRA, 'N', NETHERITE_INGOT, 'B', NETHERITE_BOOTS, 'R', RABBIT_FOOT));
+    BANHAMMER(MACE, "Булава бана", "Убийство: жертва теряет 2 жизни, вы получаете обе", 8, 0.6,
+            "NHN/SCS/NBN", Map.of('N', NETHERITE_BLOCK, 'H', HEAVY_CORE, 'S', WITHER_SKELETON_SKULL, 'C', NETHER_STAR, 'B', BREEZE_ROD)),
+    SCYTHE(NETHERITE_HOE, "Коса смерти", "ПКМ: вампиризм 30% на 10 с (перезарядка 45 с)", 8, 1.2,
+            "SSG/NCT/EBN", Map.of('S', WITHER_SKELETON_SKULL, 'G', GHAST_TEAR, 'N', NETHERITE_INGOT, 'C', NETHER_STAR, 'T', TOTEM_OF_UNDYING, 'E', ECHO_SHARD, 'B', BONE_BLOCK)),
+    SCULK_SWORD(NETHERITE_SWORD, "Скалковый меч", "+1 урона за каждые 10 уровней. ПКМ: 10 уровней за силу и защиту", 7, 1.6,
+            "KEK/CEC/KRK", Map.of('K', SCULK_CATALYST, 'E', ECHO_SHARD, 'C', SCULK_SHRIEKER, 'R', NETHERITE_INGOT)),
+    RIFLE(CROSSBOW, "Винтовка", "Чем дальше цель, тем больше урон", 0, 0,
+            "III/NSC/  R", Map.of('I', IRON_BLOCK, 'N', NETHERITE_INGOT, 'S', SPYGLASS, 'C', CROSSBOW, 'R', BREEZE_ROD)),
+    BATTLE_AXE(NETHERITE_AXE, "Боевой топор", "Крит оглушает на 1,5 с (перезарядка 25 с)", 10, 1.0,
+            "NAN/NBN/OBO", Map.of('N', NETHERITE_INGOT, 'A', ANVIL, 'B', BREEZE_ROD, 'O', CRYING_OBSIDIAN)),
+    SACRIFICE_BLADE(NETHERITE_SWORD, "Клинок жертвоприношения", "Мобы: +3 на 15 с. Игроки: +1 навсегда (до +4)", 7, 1.6,
+            "GWG/GNG/SBS", Map.of('G', GHAST_TEAR, 'W', WITHER_ROSE, 'N', NETHERITE_SWORD, 'S', SOUL_LANTERN, 'B', NETHER_STAR)),
+    SPEED_TRIDENT(TRIDENT, "Трезубец скорости", "ЛКМ: рывок. ПКМ: тяга без воды", 9, 1.1,
+            "PHP/NTN/PCP", Map.of('P', PRISMARINE_CRYSTALS, 'H', HEART_OF_THE_SEA, 'N', NETHERITE_INGOT, 'T', TRIDENT, 'C', CONDUIT)),
+    HASTE_CROWN(NETHERITE_HELMET, "Корона спешки", "Спешка II, защита IV", 0, 0,
+            "GCG/EHE/GNG", Map.of('G', GOLD_BLOCK, 'C', BEACON, 'E', EMERALD_BLOCK, 'H', NETHERITE_HELMET, 'N', NETHERITE_INGOT)),
+    ANCIENT_PLATE(NETHERITE_CHESTPLATE, "Древний нагрудник", "+4 сердца, восстановление здоровья, защита IV", 0, 0,
+            "GSG/ACA/DND", Map.of('G', ENCHANTED_GOLDEN_APPLE, 'S', NETHER_STAR, 'A', ANCIENT_DEBRIS, 'C', NETHERITE_CHESTPLATE, 'D', DIAMOND_BLOCK, 'N', NETHERITE_BLOCK)),
+    TRICK_LEGS(NETHERITE_LEGGINGS, "Штаны с подвохом", "Присядьте в прыжке: второй прыжок. Защита IV", 0, 0,
+            "WNW/BLB/SNS", Map.of('W', WIND_CHARGE, 'N', NETHERITE_INGOT, 'B', BREEZE_ROD, 'L', NETHERITE_LEGGINGS, 'S', SLIME_BLOCK)),
+    HERMES_BOOTS(NETHERITE_BOOTS, "Сапоги Гермеса", "Нет урона от падения, все чары", 0, 0,
+            "FEF/NBN/R R", Map.of('F', FEATHER, 'E', ELYTRA, 'N', NETHERITE_INGOT, 'B', NETHERITE_BOOTS, 'R', RABBIT_FOOT)),
+    BETRAY_KNIFE(NETHERITE_SWORD, "Нож предательства", "Каждый удар в комбо +1 урона", 4, 2.4,
+            " F /SNS/ T ", Map.of('F', FERMENTED_SPIDER_EYE, 'S', SPIDER_EYE, 'N', NETHERITE_SWORD, 'T', TOTEM_OF_UNDYING));
 
     final Material material;
     final String title;
     final String description;
+    final double damage;
+    final double speed;
     final String[] shape;
     final Map<Character, Material> ingredients;
 
-    Legend(Material material, String title, String description, String[] shape, Map<Character, Material> ingredients) {
+    Legend(Material material, String title, String description, double damage, double speed,
+           String shape, Map<Character, Material> ingredients) {
         this.material = material;
         this.title = title;
         this.description = description;
-        this.shape = shape;
+        this.damage = damage;
+        this.speed = speed;
+        this.shape = shape.split("/");
         this.ingredients = ingredients;
     }
 
     String id() {
-        return name().toLowerCase(java.util.Locale.ROOT);
-    }
-
-    private static String[] r(String a, String b, String c) {
-        return new String[]{a, b, c};
+        return name().toLowerCase(Locale.ROOT);
     }
 }
