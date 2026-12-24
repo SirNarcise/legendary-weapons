@@ -37,8 +37,11 @@ class Powers implements Listener {
     private final Map<String, Long> cooldowns = new HashMap<>();
     private final Map<UUID, Long> vampires = new HashMap<>();
 
-    Powers(LegendsPlugin plugin) {
+    private final Effects effects;
+
+    Powers(LegendsPlugin plugin, Effects effects) {
         this.plugin = plugin;
+        this.effects = effects;
         projectileKey = new NamespacedKey(plugin, "projectile");
     }
 
@@ -84,15 +87,18 @@ class Powers implements Listener {
         if (legend == Legend.SCYTHE) {
             event.setCancelled(true);
             if (!ready(player, legend, 60)) return;
+            effects.ability(player, legend);
             vampires.put(player.getUniqueId(), System.currentTimeMillis() + 10_000L);
             player.sendActionBar(Component.text("Вампиризм на 10 секунд"));
         } else if (legend == Legend.WIND_STAFF) {
             event.setCancelled(true);
             if (!ready(player, legend, 15)) return;
+            effects.ability(player, legend);
             player.setVelocity(player.getLocation().getDirection().multiply(1.8));
         } else if (legend == Legend.ANCIENT_HEART) {
             event.setCancelled(true);
             if (!ready(player, legend, 90)) return;
+            effects.ability(player, legend);
             effect(player, PotionEffectType.REGENERATION, 200, 1);
             effect(player, PotionEffectType.ABSORPTION, 600, 1);
         }

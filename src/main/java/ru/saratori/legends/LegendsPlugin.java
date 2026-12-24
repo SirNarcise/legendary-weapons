@@ -18,6 +18,9 @@ import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.ShapedRecipe;
@@ -52,7 +55,9 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         loadAdvancements();
 
         menus = new Menus(this);
-        Powers powers = new Powers(this);
+        Effects effects = new Effects(this);
+        Powers powers = new Powers(this, effects);
+        getServer().getPluginManager().registerEvents(effects, this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(powers, this);
@@ -62,14 +67,45 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     ItemStack create(Legend legend) {
         ItemStack item = new ItemStack(legend.material);
         ItemMeta meta = item.getItemMeta();
+        style(meta, legend);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private void style(ItemMeta meta, Legend legend) {
         meta.displayName(Component.text(legend.title, NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
         meta.lore(List.of(Component.text(legend.description, NamedTextColor.GRAY)));
         meta.setUnbreakable(true);
-        meta.setEnchantmentGlintOverride(true);
+        meta.setEnchantmentGlintOverride(false);
         meta.getPersistentDataContainer().set(itemKey, PersistentDataType.STRING, legend.id());
-        item.setItemMeta(meta);
-        return item;
+        meta.setItemModel(new NamespacedKey(this, legend.id()));
+
+        EquipmentSlot slot = switch (legend) {
+            case CROWN -> EquipmentSlot.HEAD;
+            case TITAN_PLATE -> EquipmentSlot.CHEST;
+            case SWIFT_LEGS -> EquipmentSlot.LEGS;
+            case HERMES_BOOTS -> EquipmentSlot.FEET;
+            default -> null;
+        };
+        if (slot != null) {
+            EquippableComponent equippable = meta.getEquippable();
+            equippable.setSlot(slot);
+            equippable.setModel(new NamespacedKey(this, legend.id()));
+            meta.setEquippable(equippable);
+        }
+    }
+
+    // Обновляет вид предметов, скрафченных до появления текстур
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        for (ItemStack item : event.getPlayer().getInventory().getContents()) {
+            Legend legend = legendOf(item);
+            if (legend == null) continue;
+            ItemMeta meta = item.getItemMeta();
+            style(meta, legend);
+            item.setItemMeta(meta);
+        }
     }
 
     Legend legendOf(ItemStack item) {
