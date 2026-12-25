@@ -107,6 +107,20 @@ class Rifle implements Listener {
         }
     }
 
+    // Высота стрелы в точке, где она проходит мимо оси цели
+    private boolean headshot(Arrow arrow, org.bukkit.entity.Entity target) {
+        if (!(target instanceof org.bukkit.entity.LivingEntity living)) return false;
+        Location from = arrow.getLocation();
+        Vector speed = arrow.getVelocity();
+        double flat = speed.getX() * speed.getX() + speed.getZ() * speed.getZ();
+        if (flat < 0.0001) return false;
+        Location center = living.getLocation();
+        double time = ((center.getX() - from.getX()) * speed.getX()
+                + (center.getZ() - from.getZ()) * speed.getZ()) / flat;
+        double height = from.getY() + speed.getY() * time - center.getY();
+        return height >= living.getEyeHeight() - 0.25;
+    }
+
     /** Сколько секунд осталось до конца перезарядки. */
     long secondsLeft(UUID id) {
         Long start = reloading.get(id);
@@ -175,6 +189,14 @@ class Rifle implements Listener {
         Vector start = new Vector(Double.parseDouble(parts[0]),
                 Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         double distance = event.getEntity().getLocation().toVector().distance(start);
-        event.setDamage(16 + Math.min(120, distance) * 0.2);
+        double damage = 16 + Math.min(120, distance) * 0.2;
+        if (headshot(arrow, event.getEntity())) {
+            damage *= 1.5;
+            if (arrow.getShooter() instanceof Player shooter) {
+                shooter.sendActionBar(Component.text("Выстрел в голову! x1.5"));
+                shooter.playSound(shooter.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.6f);
+            }
+        }
+        event.setDamage(damage);
     }
 }

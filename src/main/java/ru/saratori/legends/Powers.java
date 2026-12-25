@@ -4,6 +4,7 @@ import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.LivingEntity;
@@ -105,6 +106,8 @@ class Powers implements Listener {
             case "sculk" -> Legend.SCULK_SWORD;
             case "stun" -> Legend.BATTLE_AXE;
             case "pull" -> Legend.SPEED_TRIDENT;
+            case "shadow" -> Legend.BETRAY_KNIFE;
+            case "slam" -> Legend.BATTLE_AXE;
             default -> null;
         };
         if (shown != null) player.setCooldown(plugin.create(shown), seconds * 20);
@@ -151,10 +154,39 @@ class Powers implements Listener {
             }
             if (!ready(player, "sculk", 45)) return;
             player.setLevel(player.getLevel() - 10);
-            effect(player, PotionEffectType.STRENGTH, 200, 0);
-            effect(player, PotionEffectType.RESISTANCE, 200, 0);
+            effect(player, PotionEffectType.STRENGTH, 160, 0);
+            effect(player, PotionEffectType.RESISTANCE, 160, 0);
+            effect(player, PotionEffectType.SPEED, 160, 0);
+            // Скалковый взрыв вокруг владельца
+            for (org.bukkit.entity.Entity near : player.getNearbyEntities(5, 3, 5)) {
+                if (!(near instanceof LivingEntity target) || near instanceof org.bukkit.entity.ArmorStand) continue;
+                if (near instanceof Player other && other.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
+                target.damage(5, player);
+                effect(target, PotionEffectType.DARKNESS, 40, 0);
+                effect(target, PotionEffectType.SLOWNESS, 60, 1);
+                Vector push = target.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
+                if (push.lengthSquared() > 0.01) target.setVelocity(push.normalize().multiply(1.1).setY(0.45));
+            }
             effects.ability(player, legend);
             effects.shockwave(player);
+        } else if (legend == Legend.BETRAY_KNIFE) {
+            event.setCancelled(true);
+            if (!ready(player, "shadow", 30)) return;
+            effect(player, PotionEffectType.INVISIBILITY, 80, 0);
+            effect(player, PotionEffectType.SPEED, 80, 1);
+            player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.8f, 1.2f);
+            effects.ability(player, legend);
+        } else if (legend == Legend.BATTLE_AXE) {
+            event.setCancelled(true);
+            if (!ready(player, "slam", 30)) return;
+            for (org.bukkit.entity.Entity near : player.getNearbyEntities(4, 2, 4)) {
+                if (!(near instanceof LivingEntity target) || near instanceof org.bukkit.entity.ArmorStand) continue;
+                if (near instanceof Player other && other.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
+                target.damage(6, player);
+                target.setVelocity(new Vector(0, 0.8, 0));
+            }
+            player.getWorld().playSound(player.getLocation(), Sound.ITEM_MACE_SMASH_GROUND, 1f, 0.8f);
+            effects.ability(player, legend);
         } else if (legend == Legend.SPEED_TRIDENT) {
             event.setCancelled(true);
             if (!ready(player, "pull", 8)) return;
@@ -201,6 +233,10 @@ class Powers implements Listener {
             int hits = combo.getOrDefault(id, 0);
             event.setDamage(event.getDamage() + hits * charge);
             combo.put(id, hits + 1);
+            // Шипение яда: с ростом комбо звук всё выше
+            float pitch = Math.min(2f, 0.9f + hits * 0.1f);
+            target.getWorld().playSound(target.getLocation(), Sound.ENTITY_SPIDER_HURT, 0.6f, pitch);
+            target.getWorld().playSound(target.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 0.8f, pitch);
             lastHit.put(id, now);
         } else if (legend == Legend.BATTLE_AXE && event.isCritical() && ready(player, "stun", 25)) {
             effect(target, PotionEffectType.SLOWNESS, 30, 254);

@@ -46,13 +46,16 @@ class Hud {
             case RIFLE -> rifle.secondsLeft(id) > 0
                     ? Component.text("Перезарядка: " + rifle.secondsLeft(id) + " с", NamedTextColor.RED)
                     : Component.text("Готова к выстрелу", NamedTextColor.GREEN);
-            case BATTLE_AXE -> ability("Крит: оглушение", powers.cooldownLeft(id, "stun"));
+            case BATTLE_AXE -> ability("ПКМ удар о землю", powers.cooldownLeft(id, "slam"))
+                    .append(info("  |  "))
+                    .append(ability("Крит", powers.cooldownLeft(id, "stun")));
             case SACRIFICE_BLADE -> info("Навсегда +" + powers.kills(item)
                     + (powers.boostLeft(id) > 0 ? "  |  Жертва +3: " + powers.boostLeft(id) + " с" : ""));
             case SPEED_TRIDENT -> ability("ЛКМ рывок", powers.cooldownLeft(id, "dash"))
                     .append(info("  |  "))
                     .append(ability("ПКМ тяга", powers.cooldownLeft(id, "pull")));
-            case BETRAY_KNIFE -> info("Комбо: " + powers.combo(id));
+            case BETRAY_KNIFE -> info("Комбо: " + powers.combo(id) + "  |  ")
+                    .append(ability("ПКМ тень", powers.cooldownLeft(id, "shadow")));
             default -> null;
         };
     }
