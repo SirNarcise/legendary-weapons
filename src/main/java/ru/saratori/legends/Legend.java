@@ -16,7 +16,7 @@ enum Legend {
     SCULK_SWORD(NETHERITE_SWORD, "Скалковый меч", "+1 урона за каждые 10 уровней. ПКМ: 10 уровней за силу и защиту", 7, 1.6,
             "KEK/CEC/KRK", Map.of('K', SCULK_CATALYST, 'E', ECHO_SHARD, 'C', SCULK_SHRIEKER, 'R', NETHERITE_INGOT)),
     RIFLE(SPYGLASS, "Винтовка", "Чем дальше цель, тем больше урон", 0, 0,
-            "III/NSC/N R", Map.of('I', IRON_BLOCK, 'N', NETHERITE_INGOT, 'S', SPYGLASS, 'C', CROSSBOW, 'R', BREEZE_ROD)),
+            "IDI/NSC/N R", Map.of('I', IRON_BLOCK, 'D', DIAMOND_BLOCK, 'N', NETHERITE_INGOT, 'S', SPYGLASS, 'C', CROSSBOW, 'R', BREEZE_ROD)),
     BATTLE_AXE(NETHERITE_AXE, "Боевой топор", "Крит оглушает на 1,5 с (перезарядка 25 с)", 10, 1.0,
             "NAN/NBN/OBO", Map.of('N', NETHERITE_INGOT, 'A', ANVIL, 'B', BREEZE_ROD, 'O', CRYING_OBSIDIAN)),
     SACRIFICE_BLADE(NETHERITE_SWORD, "Клинок жертвоприношения", "Мобы: +3 на 15 с. Игроки: +1 навсегда (до +4)", 7, 1.6,
@@ -31,6 +31,8 @@ enum Legend {
             "WNW/BLB/SNS", Map.of('W', WIND_CHARGE, 'N', NETHERITE_INGOT, 'B', BREEZE_ROD, 'L', NETHERITE_LEGGINGS, 'S', SLIME_BLOCK)),
     HERMES_BOOTS(NETHERITE_BOOTS, "Сапоги Гермеса", "Нет урона от падения, все чары", 0, 0,
             "FEF/NBN/R R", Map.of('F', FEATHER, 'E', ELYTRA, 'N', NETHERITE_INGOT, 'B', NETHERITE_BOOTS, 'R', RABBIT_FOOT)),
+    MJOLNIR(MACE, "Мьёльнир", "Гром и полёт", 9, 0.9,
+            "ILI/NSN/ B ", Map.of('I', IRON_BLOCK, 'L', LIGHTNING_ROD, 'N', NETHERITE_INGOT, 'S', NETHER_STAR, 'B', BREEZE_ROD)),
     BETRAY_KNIFE(NETHERITE_SWORD, "Нож предательства", "Каждый удар в комбо +1 урона", 4, 2.4,
             " F /SNS/ T ", Map.of('F', FERMENTED_SPIDER_EYE, 'S', SPIDER_EYE, 'N', NETHERITE_SWORD, 'T', TOTEM_OF_UNDYING));
 
@@ -67,6 +69,7 @@ enum Legend {
             case ANCIENT_PLATE -> List.of("Надет: +4 сердца и лечение", "Защита IV");
             case TRICK_LEGS -> List.of("Shift в прыжке: второй прыжок", "Защита IV");
             case HERMES_BOOTS -> List.of("Надеты: нет урона от падения", "Все основные чары");
+            case MJOLNIR -> List.of("ПКМ: бросок с молнией. Перезарядка: 12 с", "Держать ЛКМ на блоке 2 с: полёт. Перезарядка: 20 с", "Клик ЛКМ: обычный удар");
             case BETRAY_KNIFE -> List.of("Каждый удар в комбо: +1 урона", "Сброс: промах или пауза дольше 1 с", "ПКМ: невидимость на 4 с. Перезарядка: 30 с");
         };
     }

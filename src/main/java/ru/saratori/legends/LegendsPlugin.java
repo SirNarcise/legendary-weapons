@@ -67,6 +67,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(powers, this);
         getServer().getScheduler().runTaskTimer(this, powers::tick, 20L, 2L);
+        getServer().getPluginManager().registerEvents(new Mjolnir(this, powers), this);
         Rifle rifle = new Rifle(this);
         getServer().getPluginManager().registerEvents(rifle, this);
         getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
@@ -122,13 +123,20 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
             modifier(meta, Attribute.ATTACK_DAMAGE, "damage", legend.damage - 1);
             modifier(meta, Attribute.ATTACK_SPEED, "speed", legend.speed - 4);
         }
+        if (legend == Legend.MJOLNIR) {
+            // Блоки не ломаются, поэтому удержание ЛКМ на блоке можно отследить
+            meta.removeAttributeModifier(Attribute.BLOCK_BREAK_SPEED);
+            meta.addAttributeModifier(Attribute.BLOCK_BREAK_SPEED, new AttributeModifier(
+                    new NamespacedKey(this, "nobreak"), -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1,
+                    EquipmentSlotGroup.MAINHAND));
+        }
         switch (legend) {
             case HASTE_CROWN, ANCIENT_PLATE, TRICK_LEGS -> meta.addEnchant(Enchantment.PROTECTION, 4, true);
             case HERMES_BOOTS -> {
                 meta.addEnchant(Enchantment.PROTECTION, 4, true);
                 meta.addEnchant(Enchantment.BLAST_PROTECTION, 4, true);
                 meta.addEnchant(Enchantment.FIRE_PROTECTION, 4, true);
-                meta.addEnchant(Enchantment.PROJECTILE_PROTECTION, 4, true);
+                meta.removeEnchant(Enchantment.PROJECTILE_PROTECTION);
                 meta.addEnchant(Enchantment.FEATHER_FALLING, 4, true);
                 meta.addEnchant(Enchantment.DEPTH_STRIDER, 3, true);
                 meta.addEnchant(Enchantment.SOUL_SPEED, 3, true);

@@ -91,7 +91,7 @@ class Powers implements Listener {
         target.addPotionEffect(new PotionEffect(type, duration, level));
     }
 
-    private boolean ready(Player player, String ability, int seconds) {
+    boolean ready(Player player, String ability, int seconds) {
         String key = player.getUniqueId() + ability;
         long now = System.currentTimeMillis();
         long until = cooldowns.getOrDefault(key, 0L);
@@ -106,6 +106,7 @@ class Powers implements Listener {
             case "sculk" -> Legend.SCULK_SWORD;
             case "stun" -> Legend.BATTLE_AXE;
             case "pull" -> Legend.SPEED_TRIDENT;
+            case "throw" -> Legend.MJOLNIR;
             case "shadow" -> Legend.BETRAY_KNIFE;
             case "slam" -> Legend.BATTLE_AXE;
             default -> null;

@@ -12,6 +12,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.SpectralArrow;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -20,6 +21,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
@@ -68,9 +70,17 @@ class Rifle implements Listener {
         });
     }
 
+    private ItemStack findArrow(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null) continue;
+            Material type = item.getType();
+            if (type == Material.ARROW || type == Material.SPECTRAL_ARROW || type == Material.TIPPED_ARROW) return item;
+        }
+        return null;
+    }
+
     private boolean hasArrow(Player player) {
-        return player.getGameMode() == GameMode.CREATIVE
-                || player.getInventory().containsAtLeast(new ItemStack(Material.ARROW), 1);
+        return player.getGameMode() == GameMode.CREATIVE || findArrow(player) != null;
     }
 
     private boolean scoping(Player player) {
@@ -108,7 +118,7 @@ class Rifle implements Listener {
     }
 
     // Высота стрелы в точке, где она проходит мимо оси цели
-    private boolean headshot(Arrow arrow, org.bukkit.entity.Entity target) {
+    private boolean headshot(AbstractArrow arrow, org.bukkit.entity.Entity target) {
         if (!(target instanceof org.bukkit.entity.LivingEntity living)) return false;
         Location from = arrow.getLocation();
         Vector speed = arrow.getVelocity();
@@ -147,14 +157,21 @@ class Rifle implements Listener {
             player.sendActionBar(Component.text("Нужны стрелы"));
             return;
         }
-        if (player.getGameMode() != GameMode.CREATIVE) {
-            player.getInventory().removeItem(new ItemStack(Material.ARROW));
-        }
+        ItemStack found = findArrow(player);
+        ItemStack ammo = found == null ? new ItemStack(Material.ARROW) : found.asOne();
+        if (player.getGameMode() != GameMode.CREATIVE && found != null) found.setAmount(found.getAmount() - 1);
         reloading.put(player.getUniqueId(), System.currentTimeMillis());
         player.setCooldown(plugin.create(Legend.RIFLE), (int) (RELOAD_MS / 50));
 
-        Arrow arrow = player.launchProjectile(Arrow.class,
-                player.getEyeLocation().getDirection().multiply(SPEED));
+        Vector velocity = player.getEyeLocation().getDirection().multiply(SPEED);
+        AbstractArrow arrow = ammo.getType() == Material.SPECTRAL_ARROW
+                ? player.launchProjectile(SpectralArrow.class, velocity)
+                : player.launchProjectile(Arrow.class, velocity);
+        // Эффекты зелья переносим на летящую стрелу
+        if (arrow instanceof Arrow tipped && ammo.getItemMeta() instanceof PotionMeta potion) {
+            if (potion.getBasePotionType() != null) tipped.setBasePotionType(potion.getBasePotionType());
+            potion.getCustomEffects().forEach(effect -> tipped.addCustomEffect(effect, true));
+        }
         arrow.setCritical(true);
         arrow.setPickupStatus(player.getGameMode() == GameMode.CREATIVE
                 ? AbstractArrow.PickupStatus.CREATIVE_ONLY : AbstractArrow.PickupStatus.ALLOWED);
@@ -166,7 +183,7 @@ class Rifle implements Listener {
     }
 
     // Каждый тик возвращаем половину гравитации стрелы (она равна 0.05)
-    private void slowFall(Arrow arrow) {
+    private void slowFall(AbstractArrow arrow) {
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -182,7 +199,7 @@ class Rifle implements Listener {
     // Урон зависит от расстояния: 16 в упор, 40 со 120 блоков
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Arrow arrow)) return;
+        if (!(event.getDamager() instanceof AbstractArrow arrow)) return;
         String origin = arrow.getPersistentDataContainer().get(originKey, PersistentDataType.STRING);
         if (origin == null) return;
         String[] parts = origin.split(";");

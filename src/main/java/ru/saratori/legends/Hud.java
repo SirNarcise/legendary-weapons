@@ -54,6 +54,9 @@ class Hud {
             case SPEED_TRIDENT -> ability("ЛКМ рывок", powers.cooldownLeft(id, "dash"))
                     .append(info("  |  "))
                     .append(ability("ПКМ тяга", powers.cooldownLeft(id, "pull")));
+            case MJOLNIR -> ability("ПКМ бросок", powers.cooldownLeft(id, "throw"))
+                    .append(info("  |  "))
+                    .append(ability("Полёт", powers.cooldownLeft(id, "flight")));
             case BETRAY_KNIFE -> info("Комбо: " + powers.combo(id) + "  |  ")
                     .append(ability("ПКМ тень", powers.cooldownLeft(id, "shadow")));
             default -> null;
