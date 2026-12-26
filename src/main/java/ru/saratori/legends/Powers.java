@@ -65,6 +65,9 @@ class Powers implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (onGround(player)) jumped.remove(player.getUniqueId());
             if (ticks % 40 != 0 || player.isDead()) continue;
+            if (plugin.legendOf(player.getInventory().getBoots()) == Legend.HERMES_BOOTS) {
+                effect(player, PotionEffectType.SPEED, 100, 2);
+            }
             if (plugin.legendOf(player.getInventory().getHelmet()) == Legend.HASTE_CROWN) {
                 effect(player, PotionEffectType.HASTE, 100, 1);
             }
@@ -147,29 +150,6 @@ class Powers implements Listener {
             effects.ability(player, legend);
             effects.vampire(player);
             player.sendActionBar(Component.text("Вампиризм на 10 секунд"));
-        } else if (legend == Legend.SCULK_SWORD) {
-            event.setCancelled(true);
-            if (player.getLevel() < 10) {
-                player.sendActionBar(Component.text("Нужно 10 уровней опыта"));
-                return;
-            }
-            if (!ready(player, "sculk", 45)) return;
-            player.setLevel(player.getLevel() - 10);
-            effect(player, PotionEffectType.STRENGTH, 160, 0);
-            effect(player, PotionEffectType.RESISTANCE, 160, 0);
-            effect(player, PotionEffectType.SPEED, 160, 0);
-            // Скалковый взрыв вокруг владельца
-            for (org.bukkit.entity.Entity near : player.getNearbyEntities(5, 3, 5)) {
-                if (!(near instanceof LivingEntity target) || near instanceof org.bukkit.entity.ArmorStand) continue;
-                if (near instanceof Player other && other.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
-                target.damage(5, player);
-                effect(target, PotionEffectType.DARKNESS, 40, 0);
-                effect(target, PotionEffectType.SLOWNESS, 60, 1);
-                Vector push = target.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
-                if (push.lengthSquared() > 0.01) target.setVelocity(push.normalize().multiply(1.1).setY(0.45));
-            }
-            effects.ability(player, legend);
-            effects.shockwave(player);
         } else if (legend == Legend.BETRAY_KNIFE) {
             event.setCancelled(true);
             if (!ready(player, "shadow", 30)) return;
@@ -329,7 +309,7 @@ class Powers implements Listener {
 
         if (legend == Legend.SACRIFICE_BLADE) {
             if (dead instanceof Player) {
-                int kills = Math.min(4, kills(item) + 1);
+                int kills = kills(item) + 1;
                 ItemMeta meta = item.getItemMeta();
                 meta.getPersistentDataContainer().set(killsKey, PersistentDataType.INTEGER, kills);
                 item.setItemMeta(meta);

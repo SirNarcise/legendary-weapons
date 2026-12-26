@@ -39,10 +39,7 @@ class Hud {
             case SCYTHE -> powers.vampireLeft(id) > 0
                     ? info("Вампиризм активен: " + powers.vampireLeft(id) + " с")
                     : ability("ПКМ вампиризм", powers.cooldownLeft(id, "vampire"));
-            case SCULK_SWORD -> info("Бонус +" + player.getLevel() / 10 + "  ")
-                    .append(player.getLevel() < 10
-                            ? Component.text("ПКМ: нужно 10 уровней", NamedTextColor.RED)
-                            : ability("ПКМ усиление", powers.cooldownLeft(id, "sculk")));
+            case SCULK_SWORD -> info("Бонус урона +" + player.getLevel() / 10);
             case RIFLE -> rifle.secondsLeft(id) > 0
                     ? Component.text("Перезарядка: " + rifle.secondsLeft(id) + " с", NamedTextColor.RED)
                     : Component.text("Готова к выстрелу", NamedTextColor.GREEN);
@@ -54,9 +51,7 @@ class Hud {
             case SPEED_TRIDENT -> ability("ЛКМ рывок", powers.cooldownLeft(id, "dash"))
                     .append(info("  |  "))
                     .append(ability("ПКМ тяга", powers.cooldownLeft(id, "pull")));
-            case MJOLNIR -> ability("ПКМ бросок", powers.cooldownLeft(id, "throw"))
-                    .append(info("  |  "))
-                    .append(ability("Полёт", powers.cooldownLeft(id, "flight")));
+            case MJOLNIR -> ability("ПКМ бросок", powers.cooldownLeft(id, "throw"));
             case BETRAY_KNIFE -> info("Комбо: " + powers.combo(id) + "  |  ")
                     .append(ability("ПКМ тень", powers.cooldownLeft(id, "shadow")));
             default -> null;

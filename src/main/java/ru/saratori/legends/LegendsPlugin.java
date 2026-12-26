@@ -123,13 +123,8 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
             modifier(meta, Attribute.ATTACK_DAMAGE, "damage", legend.damage - 1);
             modifier(meta, Attribute.ATTACK_SPEED, "speed", legend.speed - 4);
         }
-        if (legend == Legend.MJOLNIR) {
-            // Блоки не ломаются, поэтому удержание ЛКМ на блоке можно отследить
-            meta.removeAttributeModifier(Attribute.BLOCK_BREAK_SPEED);
-            meta.addAttributeModifier(Attribute.BLOCK_BREAK_SPEED, new AttributeModifier(
-                    new NamespacedKey(this, "nobreak"), -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1,
-                    EquipmentSlotGroup.MAINHAND));
-        }
+        // Снимаем запрет ломать блоки, оставшийся от прошлой версии мьёльнира
+        if (legend == Legend.MJOLNIR) meta.removeAttributeModifier(Attribute.BLOCK_BREAK_SPEED);
         switch (legend) {
             case HASTE_CROWN, ANCIENT_PLATE, TRICK_LEGS -> meta.addEnchant(Enchantment.PROTECTION, 4, true);
             case HERMES_BOOTS -> {

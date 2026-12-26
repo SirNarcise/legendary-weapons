@@ -206,7 +206,7 @@ class Rifle implements Listener {
         Vector start = new Vector(Double.parseDouble(parts[0]),
                 Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         double distance = event.getEntity().getLocation().toVector().distance(start);
-        double damage = 16 + Math.min(120, distance) * 0.2;
+        double damage = 20 + Math.min(120, distance) * 0.25;
         if (headshot(arrow, event.getEntity())) {
             damage *= 1.5;
             if (arrow.getShooter() instanceof Player shooter) {
