@@ -51,10 +51,12 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         getDataFolder().mkdirs();
         saveDefaultConfig();
-        if (getServer().getPluginManager().getPlugin("Lives") != null) {
-            getLogger().severe("Удалите Lives.jar: жизни теперь внутри Legends");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
+        org.bukkit.plugin.Plugin old = getServer().getPluginManager().getPlugin("Lives");
+        if (old != null) {
+            getLogger().warning("Найден старый Lives.jar: он отключён. Удалите этот файл из plugins");
+            getServer().getPluginManager().disablePlugin(old);
+            Bukkit.removeRecipe(new NamespacedKey("lives", "life"));
+            Bukkit.removeRecipe(new NamespacedKey("lives", "revive"));
         }
         copyKey = new NamespacedKey(this, "copy");
         dataFile = new File(getDataFolder(), "data.yml");
@@ -62,12 +64,22 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         itemKey = new NamespacedKey(this, "legend");
 
         for (Legend legend : Legend.values()) {
-            ShapedRecipe recipe = new ShapedRecipe(new NamespacedKey(this, legend.id()), create(legend));
-            recipe.shape(legend.shape);
-            legend.ingredients.forEach(recipe::setIngredient);
-            Bukkit.addRecipe(recipe);
+            try {
+                NamespacedKey key = new NamespacedKey(this, legend.id());
+                ShapedRecipe recipe = new ShapedRecipe(key, create(legend));
+                recipe.shape(legend.shape);
+                legend.ingredients.forEach(recipe::setIngredient);
+                Bukkit.removeRecipe(key);
+                Bukkit.addRecipe(recipe);
+            } catch (RuntimeException e) {
+                getLogger().log(java.util.logging.Level.SEVERE, "Рецепт не добавлен: " + legend.id(), e);
+            }
         }
-        loadAdvancements();
+        try {
+            loadAdvancements();
+        } catch (RuntimeException e) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Достижения не загружены", e);
+        }
 
         menus = new Menus(this);
         Effects effects = new Effects(this);
@@ -88,6 +100,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
         Hud hud = new Hud(this, powers, rifle);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 5L);
+        getLogger().info("Legends 2.1: все способности включены");
     }
 
     LivesManager lives() {
