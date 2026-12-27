@@ -46,6 +46,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     private YamlConfiguration stats;
     private LivesManager lives;
     private Extras extras;
+    private Looks looks;
     private NamespacedKey copyKey;
 
     @Override
@@ -92,6 +93,8 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(powers, this);
         getServer().getScheduler().runTaskTimer(this, powers::tick, 20L, 2L);
         lives = new LivesManager(this);
+        looks = new Looks();
+        getServer().getScheduler().runTaskTimer(this, looks::tick, 1L, 1L);
         extras = new Extras(this, powers);
         getServer().getPluginManager().registerEvents(extras, this);
         getServer().getScheduler().runTaskTimer(this, extras::second, 20L, 20L);
@@ -102,7 +105,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
         Hud hud = new Hud(this, powers, rifle);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 5L);
-        getLogger().info("Legends 2.2: все способности включены");
+        getLogger().info("Legends 2.3: все способности включены");
     }
 
     private void loadStats() {
@@ -118,6 +121,8 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     /** /leg reload: перечитать файлы и обновить предметы у игроков в сети. */
     private void reload() {
         reloadConfig();
+        lives.loadRules();
+        lives.applyRecipeRules();
         loadStats();
         for (Player player : Bukkit.getOnlinePlayers()) {
             for (ItemStack item : player.getInventory().getContents()) {
@@ -128,6 +133,10 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
                 item.setItemMeta(meta);
             }
         }
+    }
+
+    Looks looks() {
+        return looks;
     }
 
     LivesManager lives() {

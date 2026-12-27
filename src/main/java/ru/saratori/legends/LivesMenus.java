@@ -137,7 +137,7 @@ class LivesMenus implements Listener {
         if (plugin.getLives(target) != 0) {
             player.sendMessage(Component.text("Этого игрока уже возродили"));
         } else if (items.takeRevive(player)) {
-            plugin.setLives(target, 1);
+            plugin.setLives(target, plugin.reviveLives());
             Bukkit.broadcast(Component.text(player.getName() + " возродил " + plugin.playerName(target)));
         }
     }

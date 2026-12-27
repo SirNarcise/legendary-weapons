@@ -1,5 +1,5 @@
 name: Legends
-version: '2.2'
+version: '2.3'
 main: ru.saratori.legends.LegendsPlugin
 api-version: '1.21'
 softdepend: [Lives]

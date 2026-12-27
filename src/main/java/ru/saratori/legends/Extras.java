@@ -200,6 +200,8 @@ class Extras implements Listener {
         fake.setProperties(model.getPlayerProfile().getProperties());
         disguises.put(player.getUniqueId(), original);
         player.setPlayerProfile(fake);
+        player.displayName(Component.text(model.getName())); // имя в чате
+        plugin.looks().wear(player, model);
         player.playerListName(Component.text(model.getName()));
         player.sendMessage(Component.text("Вы выглядите как " + model.getName() + " на 60 секунд"));
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -212,6 +214,8 @@ class Extras implements Listener {
         if (original == null) return;
         player.setPlayerProfile(original);
         player.playerListName(null);
+        player.displayName(null);
+        plugin.looks().takeOff(player);
         player.sendMessage(Component.text("Маска спала"));
     }
 

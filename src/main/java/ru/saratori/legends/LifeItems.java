@@ -48,6 +48,10 @@ class LifeItems implements Listener {
         return item;
     }
 
+    ItemStack lifeItem() {
+        return create(Material.NETHER_STAR, LIFE, "Жизнь");
+    }
+
     String typeOf(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         return item.getItemMeta().getPersistentDataContainer().get(type, PersistentDataType.STRING);
@@ -101,7 +105,11 @@ class LifeItems implements Listener {
         Player player = event.getPlayer();
 
         if (id.equals(LIFE)) {
-            int lives = plugin.getLives(player.getUniqueId()) + 1;
+            if (plugin.getLives(player.getUniqueId()) >= plugin.maxLives()) {
+                player.sendActionBar(Component.text("У вас уже максимум жизней"));
+                return;
+            }
+            int lives = Math.min(plugin.maxLives(), plugin.getLives(player.getUniqueId()) + plugin.lifeItemLives());
             plugin.setLives(player.getUniqueId(), lives);
             item.setAmount(item.getAmount() - 1);
             player.sendMessage(Component.text("Вы получили жизнь. Ваши жизни: " + lives));

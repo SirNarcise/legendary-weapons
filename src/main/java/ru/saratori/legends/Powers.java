@@ -180,7 +180,7 @@ class Powers implements Listener {
         } else if (legend == Legend.BETRAY_KNIFE) {
             event.setCancelled(true);
             if (!ready(player, "shadow", 30)) return;
-            effect(player, PotionEffectType.INVISIBILITY, 80, 0);
+            plugin.looks().vanish(player, 80);
             effect(player, PotionEffectType.SPEED, 80, 1);
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.8f, 1.2f);
             effects.ability(player, legend);
@@ -353,7 +353,8 @@ class Powers implements Listener {
             // На следующем тике: сначала засчитывается первая потерянная жизнь
             Bukkit.getScheduler().runTask(plugin, () -> {
                 int left = plugin.lives().getLives(victim);
-                if (left > 0) plugin.lives().setLives(victim, left - 1);
+                int extra = plugin.lives().banhammerExtraLoss();
+                if (left > 0 && extra > 0) plugin.lives().setLives(victim, left - extra);
             });
         }
     }

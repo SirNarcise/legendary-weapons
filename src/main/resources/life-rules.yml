@@ -1,0 +1,29 @@
+# Правила жизней. После изменения введите /leg reload
+start-lives: 2
+max-lives: 5
+
+# Сколько жизней теряет жертва (0 = не теряет)
+lives-lost-on-player-kill: 1
+lives-lost-on-other-death: 1     # мобы, падение, лава и так далее
+
+# Что получает убийца:
+#   transfer - жизнь переходит ему
+#   drop     - жизнь выпадает предметом на месте смерти
+#   none     - жизнь просто сгорает
+on-player-kill: transfer
+
+banhammer-extra-loss: 1          # дополнительная потеря от булавы бана
+farm-minutes: 60                 # повторное убийство того же игрока без награды (0 = выключено)
+
+# Что происходит без жизней: ban или spectator
+zero-lives: ban
+ban-hours: 0                     # 0 = бессрочно
+ban-message: "У вас закончились жизни"
+
+life-craft: true                 # крафт предмета "Жизнь"
+revive-craft: true               # крафт предмета "Возрождение"
+life-item-lives: 1               # сколько жизней даёт предмет
+revive-lives: 1                  # с каким числом жизней возрождают
+
+join-title: true                 # большая надпись при входе
+show-lives: true                 # жизни над ником и в Tab
