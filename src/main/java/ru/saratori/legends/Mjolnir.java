@@ -92,7 +92,7 @@ class Mjolnir implements Listener {
         at.getWorld().strikeLightningEffect(at);
         for (Entity near : at.getWorld().getNearbyEntities(at, 2.5, 2.5, 2.5)) {
             if (near instanceof LivingEntity target && !(near instanceof ArmorStand) && !near.equals(owner)) {
-                target.damage(plugin.getConfig().getDouble("mjolnir-throw-damage", 11), owner);
+                target.damage(plugin.stat("abilities.mjolnir-throw", 11), owner);
             }
         }
     }

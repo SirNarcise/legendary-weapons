@@ -1,0 +1,60 @@
+# Урон и скорость атаки. После изменения введите /leg reload
+# damage: урон полностью заряженного удара (2 = одно сердце)
+# speed: ударов в секунду (меч 1.6, топор 1.0, рука 4)
+items:
+  banhammer:   # Булава бана
+    damage: 8
+    speed: 0.6
+  scythe:   # Коса смерти
+    damage: 8
+    speed: 1.2
+  sculk_sword:   # Скалковый меч
+    damage: 7
+    speed: 1.6
+  rifle:   # Винтовка
+    damage: 1
+    speed: 4
+  battle_axe:   # Боевой топор
+    damage: 10
+    speed: 1.0
+  sacrifice_blade:   # Клинок жертвоприношения
+    damage: 7
+    speed: 1.6
+  speed_trident:   # Трезубец скорости
+    damage: 9
+    speed: 1.1
+  mjolnir:   # Мьёльнир
+    damage: 7
+    speed: 0.9
+  grapple:   # Крюк-кошка
+    damage: 1
+    speed: 4
+  mirror_shield:   # Щит-зеркало
+    damage: 1
+    speed: 4
+  hunter_compass:   # Компас охотника
+    damage: 1
+    speed: 4
+  hourglass:   # Песочные часы
+    damage: 1
+    speed: 4
+  shadow_bow:   # Теневой лук
+    damage: 1
+    speed: 4
+  impostor_mask:   # Маска самозванца
+    damage: 1
+    speed: 4
+  betray_knife:   # Нож предательства
+    damage: 4
+    speed: 2.4
+
+# Урон способностей и выстрелов
+abilities:
+  rifle-damage: 12
+  rifle-per-block: 0.15     # прибавка за каждый блок, до 120 блоков
+  rifle-headshot: 1.5
+  mjolnir-throw: 11
+  sculk-burst: 5
+  axe-slam: 6
+  grapple: 2
+  shadow-arrow: 4

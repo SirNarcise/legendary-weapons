@@ -169,7 +169,7 @@ class Powers implements Listener {
             for (org.bukkit.entity.Entity near : player.getNearbyEntities(5, 3, 5)) {
                 if (!(near instanceof LivingEntity target) || near instanceof org.bukkit.entity.ArmorStand) continue;
                 if (near instanceof Player other && other.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
-                target.damage(5, player);
+                target.damage(plugin.stat("abilities.sculk-burst", 5), player);
                 effect(target, PotionEffectType.DARKNESS, 40, 0);
                 effect(target, PotionEffectType.SLOWNESS, 60, 1);
                 Vector push = target.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
@@ -190,7 +190,7 @@ class Powers implements Listener {
             for (org.bukkit.entity.Entity near : player.getNearbyEntities(4, 2, 4)) {
                 if (!(near instanceof LivingEntity target) || near instanceof org.bukkit.entity.ArmorStand) continue;
                 if (near instanceof Player other && other.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
-                target.damage(6, player);
+                target.damage(plugin.stat("abilities.axe-slam", 6), player);
                 target.setVelocity(new Vector(0, 0.8, 0));
             }
             player.getWorld().playSound(player.getLocation(), Sound.ITEM_MACE_SMASH_GROUND, 1f, 0.8f);
@@ -227,7 +227,6 @@ class Powers implements Listener {
         Legend legend = plugin.legendOf(item);
         if (legend == null) return;
         UUID id = player.getUniqueId();
-        event.setDamage(event.getDamage() * plugin.getConfig().getDouble("damage-multiplier." + legend.id(), 1));
         // Бонус урона зависит от зарядки удара, чтобы быстрые клики не давали преимущества
         double charge = player.getAttackCooldown();
 

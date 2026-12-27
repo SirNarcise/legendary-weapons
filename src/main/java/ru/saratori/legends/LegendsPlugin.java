@@ -43,6 +43,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     private File dataFile;
     private YamlConfiguration data;
     private Menus menus;
+    private YamlConfiguration stats;
     private LivesManager lives;
     private Extras extras;
     private NamespacedKey copyKey;
@@ -51,6 +52,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         getDataFolder().mkdirs();
         saveDefaultConfig();
+        loadStats();
         org.bukkit.plugin.Plugin old = getServer().getPluginManager().getPlugin("Lives");
         if (old != null) {
             getLogger().warning("Найден старый Lives.jar: он отключён. Удалите этот файл из plugins");
@@ -100,7 +102,32 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
         Hud hud = new Hud(this, powers, rifle);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 5L);
-        getLogger().info("Legends 2.1: все способности включены");
+        getLogger().info("Legends 2.2: все способности включены");
+    }
+
+    private void loadStats() {
+        File file = new File(getDataFolder(), "stats.yml");
+        if (!file.exists()) saveResource("stats.yml", false);
+        stats = YamlConfiguration.loadConfiguration(file);
+    }
+
+    double stat(String path, double fallback) {
+        return stats.getDouble(path, fallback);
+    }
+
+    /** /leg reload: перечитать файлы и обновить предметы у игроков в сети. */
+    private void reload() {
+        reloadConfig();
+        loadStats();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            for (ItemStack item : player.getInventory().getContents()) {
+                Legend legend = legendOf(item);
+                if (legend == null) continue;
+                ItemMeta meta = item.getItemMeta();
+                style(meta, legend);
+                item.setItemMeta(meta);
+            }
+        }
     }
 
     LivesManager lives() {
@@ -177,12 +204,19 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     }
 
     private void stats(ItemMeta meta, Legend legend) {
-        if (legend.damage > 0) {
+        boolean armor = switch (legend) {
+            case HASTE_CROWN, ANCIENT_PLATE, TRICK_LEGS, HERMES_BOOTS -> true;
+            default -> false;
+        };
+        // Броне атрибуты атаки не задаём: это убрало бы её защиту
+        if (!armor) {
+            double damage = stat("items." + legend.id() + ".damage", legend.damage > 0 ? legend.damage : 1);
+            double speed = stat("items." + legend.id() + ".speed", legend.speed > 0 ? legend.speed : 4);
             meta.removeAttributeModifier(Attribute.ATTACK_DAMAGE);
             meta.removeAttributeModifier(Attribute.ATTACK_SPEED);
             // Базовые значения игрока: урон 1, скорость атаки 4
-            modifier(meta, Attribute.ATTACK_DAMAGE, "damage", legend.damage - 1);
-            modifier(meta, Attribute.ATTACK_SPEED, "speed", legend.speed - 4);
+            modifier(meta, Attribute.ATTACK_DAMAGE, "damage", damage - 1);
+            modifier(meta, Attribute.ATTACK_SPEED, "speed", speed - 4);
         }
         // Снимаем запрет ломать блоки, оставшийся от прошлой версии мьёльнира
         if (legend == Legend.MJOLNIR) meta.removeAttributeModifier(Attribute.BLOCK_BREAK_SPEED);
@@ -351,6 +385,15 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
                 player.sendMessage(Component.text("Недостаточно прав"));
             } else {
                 menus.openAdmin(player);
+            }
+            return true;
+        }
+        if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
+            if (!sender.hasPermission("legends.admin")) {
+                sender.sendMessage(Component.text("Недостаточно прав"));
+            } else {
+                reload();
+                sender.sendMessage(Component.text("Настройки перезагружены"));
             }
             return true;
         }

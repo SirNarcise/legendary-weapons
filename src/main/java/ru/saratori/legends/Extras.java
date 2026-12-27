@@ -125,7 +125,7 @@ class Extras implements Listener {
         Vector toPoint = point.toVector().subtract(player.getLocation().toVector());
         double distance = toPoint.length();
         if (hit.getHitEntity() instanceof LivingEntity target) {
-            target.damage(2, player);
+            target.damage(plugin.stat("abilities.grapple", 2), player);
             target.setVelocity(toPoint.clone().multiply(-0.13).add(new Vector(0, 0.35, 0)));
         } else {
             player.setVelocity(toPoint.multiply(0.14).add(new Vector(0, 0.4, 0)));
@@ -242,7 +242,7 @@ class Extras implements Listener {
                 && arrow.getPersistentDataContainer().has(swapKey)
                 && arrow.getShooter() instanceof Player shooter
                 && event.getEntity() instanceof LivingEntity target && !target.equals(shooter)) {
-            event.setDamage(4);
+            event.setDamage(plugin.stat("abilities.shadow-arrow", 4));
             Location mine = shooter.getLocation();
             Location theirs = target.getLocation();
             Bukkit.getScheduler().runTask(plugin, () -> {

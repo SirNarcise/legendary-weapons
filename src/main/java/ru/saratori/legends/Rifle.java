@@ -215,10 +215,10 @@ class Rifle implements Listener {
         Vector start = new Vector(Double.parseDouble(parts[0]),
                 Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         double distance = event.getEntity().getLocation().toVector().distance(start);
-        double damage = plugin.getConfig().getDouble("rifle.damage", 12)
-                + Math.min(120, distance) * plugin.getConfig().getDouble("rifle.per-block", 0.15);
+        double damage = plugin.stat("abilities.rifle-damage", 12)
+                + Math.min(120, distance) * plugin.stat("abilities.rifle-per-block", 0.15);
         if (headshot(arrow, event.getEntity())) {
-            damage *= 1.5;
+            damage *= plugin.stat("abilities.rifle-headshot", 1.5);
             if (arrow.getShooter() instanceof Player shooter) {
                 shooter.sendActionBar(Component.text("Выстрел в голову! x1.5"));
                 shooter.playSound(shooter.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.6f);
