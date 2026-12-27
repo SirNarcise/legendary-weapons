@@ -40,9 +40,17 @@ class Menus implements Listener {
 
     void openList(Player player) {
         Menu menu = new Menu(true);
-        menu.inventory = Bukkit.createInventory(menu, 27, Component.text("Легендарные крафты"));
+        menu.inventory = Bukkit.createInventory(menu, 54, Component.text("Крафты: зелёный свободен, красный создан"));
         for (Legend legend : Legend.values()) {
-            menu.inventory.setItem(legend.ordinal(), plugin.create(legend));
+            // Ряд предметов, под ним ряд со статусом
+            int slot = legend.ordinal() / 9 * 18 + legend.ordinal() % 9;
+            menu.inventory.setItem(slot, plugin.create(legend));
+            boolean crafted = plugin.isCrafted(legend);
+            ItemStack status = new ItemStack(crafted ? Material.RED_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE);
+            ItemMeta meta = status.getItemMeta();
+            meta.displayName(Component.text(crafted ? "Уже создан: " + plugin.owner(legend) : "Можно создать"));
+            status.setItemMeta(meta);
+            menu.inventory.setItem(slot + 9, status);
         }
         player.openInventory(menu.inventory);
     }
@@ -82,14 +90,15 @@ class Menus implements Listener {
         if (menu.admin) {
             // Выдача копии: data.yml не меняется, лимит крафта не тратится
             if (slot >= 0 && slot < Legend.values().length && player.hasPermission("legends.admin")) {
-                player.getInventory().addItem(plugin.create(Legend.values()[slot]))
+                player.getInventory().addItem(plugin.copy(Legend.values()[slot]))
                         .values().forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
             }
             return;
         }
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (menu.list && slot >= 0 && slot < Legend.values().length) {
-                openRecipe(player, Legend.values()[slot]);
+            int index = slot >= 0 && slot < 54 && slot / 9 % 2 == 0 ? slot / 18 * 9 + slot % 9 : -1;
+            if (menu.list && index >= 0 && index < Legend.values().length) {
+                openRecipe(player, Legend.values()[index]);
             } else if (!menu.list && slot == 40) {
                 openList(player);
             }

@@ -23,12 +23,10 @@ import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -96,6 +94,7 @@ class Powers implements Listener {
 
     boolean ready(Player player, String ability, int seconds) {
         String key = player.getUniqueId() + ability;
+        seconds = plugin.getConfig().getInt("cooldowns." + ability, seconds);
         long now = System.currentTimeMillis();
         long until = cooldowns.getOrDefault(key, 0L);
         if (now < until) {
@@ -112,6 +111,12 @@ class Powers implements Listener {
             case "throw" -> Legend.MJOLNIR;
             case "shadow" -> Legend.BETRAY_KNIFE;
             case "slam" -> Legend.BATTLE_AXE;
+            case "grapple" -> Legend.GRAPPLE;
+            case "mirror" -> Legend.MIRROR_SHIELD;
+            case "compass" -> Legend.HUNTER_COMPASS;
+            case "hourglass" -> Legend.HOURGLASS;
+            case "swap" -> Legend.SHADOW_BOW;
+            case "mask" -> Legend.IMPOSTOR_MASK;
             default -> null;
         };
         if (shown != null) player.setCooldown(plugin.create(shown), seconds * 20);
@@ -150,6 +155,28 @@ class Powers implements Listener {
             effects.ability(player, legend);
             effects.vampire(player);
             player.sendActionBar(Component.text("Вампиризм на 10 секунд"));
+        } else if (legend == Legend.SCULK_SWORD) {
+            event.setCancelled(true);
+            if (player.getLevel() < 1) {
+                player.sendActionBar(Component.text("Нужен 1 уровень опыта"));
+                return;
+            }
+            if (!ready(player, "sculk", 45)) return;
+            player.setLevel(player.getLevel() - 1);
+            effect(player, PotionEffectType.STRENGTH, 160, 0);
+            effect(player, PotionEffectType.RESISTANCE, 160, 0);
+            effect(player, PotionEffectType.SPEED, 160, 0);
+            for (org.bukkit.entity.Entity near : player.getNearbyEntities(5, 3, 5)) {
+                if (!(near instanceof LivingEntity target) || near instanceof org.bukkit.entity.ArmorStand) continue;
+                if (near instanceof Player other && other.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
+                target.damage(5, player);
+                effect(target, PotionEffectType.DARKNESS, 40, 0);
+                effect(target, PotionEffectType.SLOWNESS, 60, 1);
+                Vector push = target.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
+                if (push.lengthSquared() > 0.01) target.setVelocity(push.normalize().multiply(1.1).setY(0.45));
+            }
+            effects.ability(player, legend);
+            effects.shockwave(player);
         } else if (legend == Legend.BETRAY_KNIFE) {
             event.setCancelled(true);
             if (!ready(player, "shadow", 30)) return;
@@ -200,11 +227,12 @@ class Powers implements Listener {
         Legend legend = plugin.legendOf(item);
         if (legend == null) return;
         UUID id = player.getUniqueId();
+        event.setDamage(event.getDamage() * plugin.getConfig().getDouble("damage-multiplier." + legend.id(), 1));
         // Бонус урона зависит от зарядки удара, чтобы быстрые клики не давали преимущества
         double charge = player.getAttackCooldown();
 
         if (legend == Legend.SCULK_SWORD) {
-            event.setDamage(event.getDamage() + (player.getLevel() / 10) * charge);
+            event.setDamage(event.getDamage() + Math.min(plugin.getConfig().getInt("sculk-bonus-cap", 5), player.getLevel() / 10) * charge);
         } else if (legend == Legend.SACRIFICE_BLADE) {
             int bonus = kills(item) + (active(mobBoost, id) ? 3 : 0);
             event.setDamage(event.getDamage() + bonus * charge);
@@ -308,6 +336,7 @@ class Powers implements Listener {
         Legend legend = plugin.legendOf(item);
 
         if (legend == Legend.SACRIFICE_BLADE) {
+            if (dead instanceof Player && plugin.lives().farmed(dead.getUniqueId())) return;
             if (dead instanceof Player) {
                 int kills = kills(item) + 1;
                 ItemMeta meta = item.getItemMeta();
@@ -322,26 +351,11 @@ class Powers implements Listener {
             }
         } else if (legend == Legend.BANHAMMER && dead instanceof Player) {
             UUID victim = dead.getUniqueId();
-            UUID winner = killer.getUniqueId();
-            // На следующем тике: сначала Lives переносит первую жизнь
-            Bukkit.getScheduler().runTask(plugin, () -> takeSecondLife(victim, winner));
-        }
-    }
-
-    private void takeSecondLife(UUID victim, UUID killer) {
-        Plugin lives = Bukkit.getPluginManager().getPlugin("Lives");
-        if (lives == null) return;
-        try {
-            Method get = lives.getClass().getDeclaredMethod("getLives", UUID.class);
-            Method set = lives.getClass().getDeclaredMethod("setLives", UUID.class, int.class);
-            get.setAccessible(true);
-            set.setAccessible(true);
-            int left = (int) get.invoke(lives, victim);
-            if (left <= 0) return;
-            set.invoke(lives, victim, left - 1);
-            set.invoke(lives, killer, (int) get.invoke(lives, killer) + 1);
-        } catch (ReflectiveOperationException e) {
-            plugin.getLogger().warning("Нужна вторая версия плагина Lives: " + e.getMessage());
+            // На следующем тике: сначала засчитывается первая потерянная жизнь
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                int left = plugin.lives().getLives(victim);
+                if (left > 0) plugin.lives().setLives(victim, left - 1);
+            });
         }
     }
 }

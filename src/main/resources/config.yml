@@ -1,0 +1,36 @@
+# Жизни
+start-lives: 2
+max-lives: 5
+farm-minutes: 60          # повторное убийство того же игрока за это время не даёт награды
+ban-message: "У вас закончились жизни"
+# Перезарядки в секундах
+cooldowns:
+  vampire: 45
+  sculk: 45
+  shadow: 30
+  slam: 30
+  stun: 25
+  dash: 6
+  pull: 8
+  throw: 12
+  grapple: 8
+  mirror: 40
+  compass: 30
+  hourglass: 90
+  swap: 15
+  mask: 120
+# Множитель урона ударом в ближнем бою (id предмета из /leg list)
+damage-multiplier:
+  banhammer: 1.0
+  scythe: 1.0
+  sculk_sword: 1.0
+  battle_axe: 1.0
+  sacrifice_blade: 1.0
+  speed_trident: 1.0
+  betray_knife: 1.0
+  mjolnir: 1.0
+rifle:
+  damage: 12
+  per-block: 0.15
+mjolnir-throw-damage: 11
+sculk-bonus-cap: 5

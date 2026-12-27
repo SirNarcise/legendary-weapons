@@ -43,10 +43,20 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
     private File dataFile;
     private YamlConfiguration data;
     private Menus menus;
+    private LivesManager lives;
+    private Extras extras;
+    private NamespacedKey copyKey;
 
     @Override
     public void onEnable() {
         getDataFolder().mkdirs();
+        saveDefaultConfig();
+        if (getServer().getPluginManager().getPlugin("Lives") != null) {
+            getLogger().severe("Удалите Lives.jar: жизни теперь внутри Legends");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        copyKey = new NamespacedKey(this, "copy");
         dataFile = new File(getDataFolder(), "data.yml");
         data = YamlConfiguration.loadConfiguration(dataFile);
         itemKey = new NamespacedKey(this, "legend");
@@ -67,12 +77,50 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(powers, this);
         getServer().getScheduler().runTaskTimer(this, powers::tick, 20L, 2L);
+        lives = new LivesManager(this);
+        extras = new Extras(this, powers);
+        getServer().getPluginManager().registerEvents(extras, this);
+        getServer().getScheduler().runTaskTimer(this, extras::second, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, lives::showTick, 40L, 20L);
         getServer().getPluginManager().registerEvents(new Mjolnir(this, powers), this);
         Rifle rifle = new Rifle(this);
         getServer().getPluginManager().registerEvents(rifle, this);
         getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
         Hud hud = new Hud(this, powers, rifle);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 5L);
+    }
+
+    LivesManager lives() {
+        return lives;
+    }
+
+    boolean disguised(java.util.UUID id) {
+        return extras != null && extras.disguised(id);
+    }
+
+    @Override
+    public void onDisable() {
+        if (extras != null) {
+            for (Player player : Bukkit.getOnlinePlayers()) extras.reveal(player);
+        }
+    }
+
+    /** Копия из админ-меню: её потеря не открывает крафт заново. */
+    ItemStack copy(Legend legend) {
+        ItemStack item = create(legend);
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(copyKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    void lost(ItemStack item) {
+        Legend legend = legendOf(item);
+        if (legend == null || !isCrafted(legend)
+                || item.getItemMeta().getPersistentDataContainer().has(copyKey)) return;
+        data.set(legend.id(), null);
+        save();
+        Bukkit.broadcast(Component.text(legend.title + " утерян: его снова можно скрафтить", NamedTextColor.GOLD));
     }
 
     ItemStack create(Legend legend) {
@@ -179,6 +227,10 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         return find(keyed.getKey().getKey());
     }
 
+    String owner(Legend legend) {
+        return data.getString(legend.id() + ".name", "?");
+    }
+
     boolean isCrafted(Legend legend) {
         return data.contains(legend.id());
     }
@@ -223,7 +275,9 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         data.set(legend.id() + ".uuid", player.getUniqueId().toString());
         data.set(legend.id() + ".name", player.getName());
         save();
-        Bukkit.broadcast(Component.text(player.getName() + " создал легендарный предмет: " + legend.title,
+        Bukkit.broadcast(Component.text(player.getName() + " создал легендарный предмет: " + legend.title
+                + " (" + player.getWorld().getName() + " " + player.getLocation().getBlockX() + " "
+                + player.getLocation().getBlockY() + " " + player.getLocation().getBlockZ() + ")",
                 NamedTextColor.GOLD));
         award(player, "root");
         award(player, legend.id());
@@ -266,7 +320,9 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 1 && args[0].equalsIgnoreCase("craft") && sender instanceof Player player) {
+        if (command.getName().equalsIgnoreCase("lives")) return lives.command(sender, args);
+        if ((args.length == 0 || args.length == 1 && args[0].equalsIgnoreCase("craft"))
+                && sender instanceof Player player) {
             menus.openList(player);
             return true;
         }

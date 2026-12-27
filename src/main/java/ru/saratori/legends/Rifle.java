@@ -16,6 +16,7 @@ import org.bukkit.entity.SpectralArrow;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -131,6 +132,13 @@ class Rifle implements Listener {
         return height >= living.getEyeHeight() - 0.25;
     }
 
+    // Пробитие брони: броня поглощает вдвое меньше урона
+    @SuppressWarnings("deprecation")
+    private void pierceArmor(EntityDamageByEntityEvent event) {
+        EntityDamageEvent.DamageModifier armor = EntityDamageEvent.DamageModifier.ARMOR;
+        if (event.isApplicable(armor)) event.setDamage(armor, event.getDamage(armor) * 0.5);
+    }
+
     /** Сколько секунд осталось до конца перезарядки. */
     long secondsLeft(UUID id) {
         Long start = reloading.get(id);
@@ -173,6 +181,7 @@ class Rifle implements Listener {
             potion.getCustomEffects().forEach(effect -> tipped.addCustomEffect(effect, true));
         }
         arrow.setCritical(true);
+        arrow.setPierceLevel(4); // пронзающая стрела проходит сквозь щит
         arrow.setPickupStatus(player.getGameMode() == GameMode.CREATIVE
                 ? AbstractArrow.PickupStatus.CREATIVE_ONLY : AbstractArrow.PickupStatus.ALLOWED);
         Location from = player.getEyeLocation();
@@ -206,7 +215,8 @@ class Rifle implements Listener {
         Vector start = new Vector(Double.parseDouble(parts[0]),
                 Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         double distance = event.getEntity().getLocation().toVector().distance(start);
-        double damage = 20 + Math.min(120, distance) * 0.25;
+        double damage = plugin.getConfig().getDouble("rifle.damage", 12)
+                + Math.min(120, distance) * plugin.getConfig().getDouble("rifle.per-block", 0.15);
         if (headshot(arrow, event.getEntity())) {
             damage *= 1.5;
             if (arrow.getShooter() instanceof Player shooter) {
@@ -215,5 +225,6 @@ class Rifle implements Listener {
             }
         }
         event.setDamage(damage);
+        pierceArmor(event);
     }
 }

@@ -39,7 +39,10 @@ class Hud {
             case SCYTHE -> powers.vampireLeft(id) > 0
                     ? info("Вампиризм активен: " + powers.vampireLeft(id) + " с")
                     : ability("ПКМ вампиризм", powers.cooldownLeft(id, "vampire"));
-            case SCULK_SWORD -> info("Бонус урона +" + player.getLevel() / 10);
+            case SCULK_SWORD -> info("Бонус +" + Math.min(plugin.getConfig().getInt("sculk-bonus-cap", 5), player.getLevel() / 10) + "  |  ")
+                    .append(player.getLevel() < 1
+                            ? Component.text("ПКМ: нужен 1 уровень", NamedTextColor.RED)
+                            : ability("ПКМ усиление", powers.cooldownLeft(id, "sculk")));
             case RIFLE -> rifle.secondsLeft(id) > 0
                     ? Component.text("Перезарядка: " + rifle.secondsLeft(id) + " с", NamedTextColor.RED)
                     : Component.text("Готова к выстрелу", NamedTextColor.GREEN);
@@ -54,6 +57,12 @@ class Hud {
             case MJOLNIR -> ability("ПКМ бросок", powers.cooldownLeft(id, "throw"));
             case BETRAY_KNIFE -> info("Комбо: " + powers.combo(id) + "  |  ")
                     .append(ability("ПКМ тень", powers.cooldownLeft(id, "shadow")));
+            case GRAPPLE -> ability("ПКМ крюк", powers.cooldownLeft(id, "grapple"));
+            case MIRROR_SHIELD -> ability("ПКМ зеркало", powers.cooldownLeft(id, "mirror"));
+            case HUNTER_COMPASS -> ability("ПКМ охота", powers.cooldownLeft(id, "compass"));
+            case HOURGLASS -> ability("ПКМ назад во времени", powers.cooldownLeft(id, "hourglass"));
+            case SHADOW_BOW -> ability("Стрела обмена", powers.cooldownLeft(id, "swap"));
+            case IMPOSTOR_MASK -> ability("ПКМ маска", powers.cooldownLeft(id, "mask"));
             default -> null;
         };
     }
