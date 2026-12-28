@@ -105,7 +105,7 @@ public class LegendsPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, rifle::tick, 20L, 2L);
         Hud hud = new Hud(this, powers, rifle);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 5L);
-        getLogger().info("Legends 2.3: все способности включены");
+        getLogger().info("Legends 2.4: все способности включены");
     }
 
     private void loadStats() {

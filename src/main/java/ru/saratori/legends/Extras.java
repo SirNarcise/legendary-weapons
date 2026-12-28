@@ -11,6 +11,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -28,6 +29,9 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -74,9 +78,53 @@ class Extras implements Listener {
         return false;
     }
 
-    /** Раз в секунду: запоминаем положение владельцев песочных часов. */
+    private void puff(Player player, Sound sound) {
+        player.getWorld().spawnParticle(Particle.LARGE_SMOKE, player.getLocation().add(0, 1, 0), 30, 0.3, 0.7, 0.3, 0.02);
+        player.getWorld().playSound(player.getLocation(), sound, 1f, 1f);
+    }
+
+    // Две точки по спирали вокруг игрока
+    private void orbit(Player player, Particle particle, int length) {
+        new BukkitRunnable() {
+            int tick;
+
+            @Override
+            public void run() {
+                if (tick >= length || !player.isOnline() || player.isDead()) {
+                    cancel();
+                    return;
+                }
+                for (int arm = 0; arm < 2; arm++) {
+                    double angle = tick * 0.35 + arm * Math.PI;
+                    Location at = player.getLocation().add(Math.cos(angle), (tick % 20) * 0.1, Math.sin(angle));
+                    player.getWorld().spawnParticle(particle, at, 1, 0, 0, 0, 0);
+                }
+                tick++;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private void trail(Entity arrow, Particle particle) {
+        new BukkitRunnable() {
+            int tick;
+
+            @Override
+            public void run() {
+                if (++tick > 60 || !arrow.isValid() || (arrow instanceof AbstractArrow a && a.isInBlock())) {
+                    cancel();
+                    return;
+                }
+                arrow.getWorld().spawnParticle(particle, arrow.getLocation(), 3, 0.05, 0.05, 0.05, 0);
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    /** Раз в секунду: пассивный бонус лука и положение владельцев песочных часов. */
     void second() {
         for (Player player : Bukkit.getOnlinePlayers()) {
+            if (plugin.legendOf(player.getInventory().getItemInMainHand()) == Legend.SHADOW_BOW) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 40, 0, false, false, true));
+            }
             if (player.isDead() || !carries(player, Legend.HOURGLASS)) {
                 history.remove(player.getUniqueId());
                 continue;
@@ -99,6 +147,8 @@ class Extras implements Listener {
             case MIRROR_SHIELD -> {
                 if (powers.ready(player, "mirror", 40)) {
                     mirrors.put(player.getUniqueId(), System.currentTimeMillis() + 3000);
+                    orbit(player, Particle.END_ROD, 60);
+                    player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, 0.8f);
                     player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
                 }
             }
@@ -135,7 +185,10 @@ class Extras implements Listener {
             player.getWorld().spawnParticle(Particle.CRIT,
                     eye.clone().add(eye.getDirection().multiply(step)), 1, 0, 0, 0, 0);
         }
-        player.getWorld().playSound(eye, Sound.ENTITY_FISHING_BOBBER_THROW, 1f, 0.7f);
+        player.getWorld().playSound(eye, Sound.ITEM_CROSSBOW_SHOOT, 1f, 1.3f);
+        player.getWorld().playSound(point, Sound.BLOCK_CHAIN_PLACE, 1.5f, 0.8f);
+        player.getWorld().spawnParticle(Particle.CRIT, point, 20, 0.2, 0.2, 0.2, 0.3);
+        orbit(player, Particle.CRIT, 15);
     }
 
     private void hunt(Player player) {
@@ -160,6 +213,8 @@ class Extras implements Listener {
         }
         if (!powers.ready(player, "compass", 30)) return;
         player.setCompassTarget(best.getLocation());
+        orbit(player, Particle.WAX_ON, 40);
+        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 0.7f);
         player.sendMessage(Component.text(best.getName() + ": " + (int) bestDistance + " блоков, X "
                 + best.getLocation().getBlockX() / 50 * 50 + " Z " + best.getLocation().getBlockZ() / 50 * 50,
                 NamedTextColor.GOLD));
@@ -175,12 +230,14 @@ class Extras implements Listener {
         }
         if (!powers.ready(player, "hourglass", 90)) return;
         Moment then = past.getFirst();
+        player.getWorld().spawnParticle(Particle.REVERSE_PORTAL, player.getLocation().add(0, 1, 0), 80, 0.3, 0.8, 0.3, 0.05);
         player.teleport(then.place());
         var max = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
         if (max != null) player.setHealth(Math.min(max.getValue(), then.health()));
         player.setFallDistance(0);
         past.clear();
-        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.3f, 2f);
+        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BELL_RESONATE, 1f, 1.6f);
+        orbit(player, Particle.ENCHANT, 30);
     }
 
     // Маска берёт облик другого игрока на минуту; спадает при любом уроне
@@ -200,6 +257,7 @@ class Extras implements Listener {
         fake.setProperties(model.getPlayerProfile().getProperties());
         disguises.put(player.getUniqueId(), original);
         player.setPlayerProfile(fake);
+        puff(player, Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR);
         player.displayName(Component.text(model.getName())); // имя в чате
         plugin.looks().wear(player, model);
         player.playerListName(Component.text(model.getName()));
@@ -213,6 +271,7 @@ class Extras implements Listener {
         PlayerProfile original = disguises.remove(player.getUniqueId());
         if (original == null) return;
         player.setPlayerProfile(original);
+        puff(player, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE);
         player.playerListName(null);
         player.displayName(null);
         plugin.looks().takeOff(player);
@@ -245,7 +304,8 @@ class Extras implements Listener {
         if (event.getDamager() instanceof AbstractArrow arrow
                 && arrow.getPersistentDataContainer().has(swapKey)
                 && arrow.getShooter() instanceof Player shooter
-                && event.getEntity() instanceof LivingEntity target && !target.equals(shooter)) {
+                && event.getEntity() instanceof LivingEntity target && !target.equals(shooter)
+                && powers.ready(shooter, "swap", 15)) {
             event.setDamage(plugin.stat("abilities.shadow-arrow", 4));
             Location mine = shooter.getLocation();
             Location theirs = target.getLocation();
@@ -253,6 +313,10 @@ class Extras implements Listener {
                 if (shooter.isDead() || target.isDead()) return;
                 shooter.teleport(theirs);
                 target.teleport(mine);
+                for (Location place : new Location[]{mine, theirs}) {
+                    place.getWorld().spawnParticle(Particle.PORTAL, place.clone().add(0, 1, 0), 60, 0.3, 0.7, 0.3, 0.6);
+                    place.getWorld().playSound(place, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.3f);
+                }
             });
         }
     }
@@ -271,8 +335,20 @@ class Extras implements Listener {
     public void onShoot(EntityShootBowEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (plugin.legendOf(event.getBow()) != Legend.SHADOW_BOW) return;
-        if (powers.ready(player, "swap", 15)) {
+        if (powers.cooldownLeft(player.getUniqueId(), "swap") == 0) {
             event.getProjectile().getPersistentDataContainer().set(swapKey, PersistentDataType.BYTE, (byte) 1);
+            player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ENDER_EYE_LAUNCH, 0.8f, 0.7f);
+            trail(event.getProjectile(), Particle.WITCH);
+        }
+    }
+
+    // Пассивно: с крюком в руке урон от падения вдвое меньше
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHookFall(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
+        if (plugin.legendOf(player.getInventory().getItemInMainHand()) == Legend.GRAPPLE
+                || plugin.legendOf(player.getInventory().getItemInOffHand()) == Legend.GRAPPLE) {
+            event.setDamage(event.getDamage() * 0.5);
         }
     }
 

@@ -11,6 +11,9 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -95,5 +98,16 @@ class Mjolnir implements Listener {
                 target.damage(plugin.stat("abilities.mjolnir-throw", 11), owner);
             }
         }
+    }
+
+    // В дождь каждый удар вызывает молнию
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onRainHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player player) || !holds(player)) return;
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        if (!(event.getEntity() instanceof LivingEntity target) || !target.isInRain()) return;
+        target.getWorld().strikeLightningEffect(target.getLocation());
+        // Прибавляем к самому удару: отдельный урон съела бы неуязвимость после удара
+        event.setDamage(event.getDamage() + plugin.stat("abilities.mjolnir-rain", 4));
     }
 }
